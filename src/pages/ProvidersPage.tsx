@@ -15,6 +15,9 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import SortableRoutingItem from '../components/SortableRoutingItem';
+import SmartRoutingCard from '../components/SmartRoutingCard';
+import RoutingModeSwitch from '../components/RoutingModeSwitch';
+import ModelSelect from '../components/ModelSelect';
 import {
   ProviderSummary,
   ProviderUpdateRequest,
@@ -27,6 +30,8 @@ import {
   moveRoutingEntryToIndex,
   RoutingEntry,
   listProviderSummaries,
+  getSmartRouting,
+  saveSmartRouting,
 } from '../lib/configStore';
 import { testProviderConnectivity, getProviderModels } from '../api/adminClient';
 import CategoryTabs from '../components/CategoryTabs';
@@ -42,6 +47,16 @@ import { useFlipReorder } from '../hooks/useFlipReorder';
 import { getProviderDisplayName } from '../lib/providerDisplay';
 
 type Draft = ProviderUpdateRequest & { apiKeyMasked?: string; remark?: string };
+type RoutingGroupKey = 'primary' | 'secondary';
+type AddRoutingDraft = { provider: string; configId: string; model: string };
+
+function providerKey(provider: string, configId?: string): string {
+  return `${provider}::${configId ?? ''}`;
+}
+
+function emptyAddRoutingDraft(): AddRoutingDraft {
+  return { provider: '', configId: '', model: '' };
+}
 
 interface ProvidersPageProps {
   onNavigateAllProviders: () => void;
@@ -61,20 +76,27 @@ export default function ProvidersPage({
     new Set()
   );
   const [activeCategory, setActiveCategory] = useState<ModelCategory>('text');
+  const [routingMode, setRoutingMode] = useState<'custom' | 'smart'>('smart');
   const [configInfo, setConfigInfo] = useState<
     Map<string, { remark?: string; apiKeyMasked?: string; baseUrl?: string }>
   >(new Map());
 
-  const [showModelDialog, setShowModelDialog] = useState(false);
-  const [modelDialogProvider, setModelDialogProvider] = useState<string | null>(
+  const [addModelDrafts, setAddModelDrafts] = useState<
+    Record<RoutingGroupKey, AddRoutingDraft>
+  >({
+    primary: emptyAddRoutingDraft(),
+    secondary: emptyAddRoutingDraft(),
+  });
+  const [customModelOptions, setCustomModelOptions] = useState<
+    Record<string, string[]>
+  >({});
+  const [customFetchingKey, setCustomFetchingKey] = useState<string | null>(
     null
   );
-  const [modelDialogConfigId, setModelDialogConfigId] = useState<string | null>(
-    null
-  );
-  const [providerModels, setProviderModels] = useState<string[]>([]);
-  const [selectedModels, setSelectedModels] = useState<string[]>([]);
-  const [addingModels, setAddingModels] = useState(false);
+  const [addingRoutingGroup, setAddingRoutingGroup] =
+    useState<RoutingGroupKey | null>(null);
+  const [expandedAddGroup, setExpandedAddGroup] =
+    useState<RoutingGroupKey | null>(null);
   const [notification, setNotification] = useState<{
     message: string;
     type: 'error' | 'notice';
@@ -108,6 +130,12 @@ export default function ProvidersPage({
         if (cancelled) return;
         setProviders(providersRes.providers);
         setRouting(routingRes.routing);
+        setRoutingMode(activeCategory === 'text' ? 'smart' : 'custom');
+        setAddModelDrafts({
+          primary: emptyAddRoutingDraft(),
+          secondary: emptyAddRoutingDraft(),
+        });
+        setExpandedAddGroup(null);
         const configMap = new Map<
           string,
           { remark?: string; apiKeyMasked?: string; baseUrl?: string }
@@ -163,66 +191,83 @@ export default function ProvidersPage({
     });
   };
 
-  const openModelDialog = async (provider: string, configId: string) => {
-    setModelDialogProvider(provider);
-    setModelDialogConfigId(configId);
-    setSelectedModels([]);
-    setProviderModels([]);
-    setShowModelDialog(true);
+  const loadCustomModels = async (provider: string, configId?: string) => {
+    const key = providerKey(provider, configId);
+    if (customModelOptions[key] || customFetchingKey === key) return;
+    setCustomFetchingKey(key);
     try {
-      const result = await getProviderModels(provider as any, configId);
-      const rawModels = result.data || [];
-      const modelIds = rawModels
-        .map((m: any) => {
-          const id = m.id || m.name || '';
-          return id.replace(/^models\//, '');
-        })
+      const result = await getProviderModels(provider as any, configId ?? '');
+      const ids = (result.data || [])
+        .map((m: any) =>
+          String(m.id || m.name || '').replace(/^models\//, '')
+        )
         .filter(Boolean);
-      setProviderModels(modelIds);
+      setCustomModelOptions((prev) => ({ ...prev, [key]: ids }));
     } catch {
-      setProviderModels([]);
+      setCustomModelOptions((prev) => ({ ...prev, [key]: [] }));
+    } finally {
+      setCustomFetchingKey((current) => (current === key ? null : current));
     }
   };
 
-  const closeModelDialog = () => {
-    setShowModelDialog(false);
-    setModelDialogProvider(null);
-    setModelDialogConfigId(null);
-    setSelectedModels([]);
+  const updateAddModelDraft = (
+    group: RoutingGroupKey,
+    patch: Partial<AddRoutingDraft>
+  ) => {
+    setAddModelDrafts((prev) => ({
+      ...prev,
+      [group]: { ...prev[group], ...patch },
+    }));
   };
 
-  const handleAddModels = async () => {
-    if (
-      !modelDialogProvider ||
-      !modelDialogConfigId ||
-      selectedModels.length === 0
-    )
+  const handleAddProviderChange = (group: RoutingGroupKey, key: string) => {
+    if (!key) {
+      updateAddModelDraft(group, {
+        provider: '',
+        configId: '',
+        model: '',
+      });
       return;
-    setAddingModels(true);
-    try {
-      for (const model of selectedModels) {
-        await addToRouting(
-          activeCategory,
-          modelDialogProvider as any,
-          model,
-          modelDialogConfigId
-        );
-      }
-    } catch (e: any) {
-      setError(e?.message ?? String(e));
     }
+    const selected = providers.find(
+      (p) =>
+        p.status === 'connected' &&
+        providerKey(p.provider, p.configId ?? p.provider) === key
+    );
+    if (!selected) return;
+    updateAddModelDraft(group, {
+      provider: selected.provider,
+      configId: selected.configId ?? selected.provider,
+      model: '',
+    });
+    void loadCustomModels(selected.provider, selected.configId);
+  };
+
+  const handleAddCustomModel = async (group: RoutingGroupKey) => {
+    const draft = addModelDrafts[group];
+    if (!draft.provider || !draft.model.trim()) return;
+    setAddingRoutingGroup(group);
     try {
+      await addToRouting(
+        activeCategory,
+        draft.provider as any,
+        draft.model.trim(),
+        draft.configId,
+        group === 'primary'
+      );
       const [routingRes, providersRes] = await Promise.all([
         listRouting(activeCategory),
         listProviderSummaries(activeCategory),
       ]);
       setRouting(routingRes.routing);
       setProviders(providersRes.providers);
-    } catch (refreshErr: any) {
-      setError(refreshErr?.message ?? String(refreshErr));
+      updateAddModelDraft(group, { model: '' });
+      setExpandedAddGroup(null);
+    } catch (e: any) {
+      setError(e?.message ?? String(e));
+    } finally {
+      setAddingRoutingGroup(null);
     }
-    closeModelDialog();
-    setAddingModels(false);
   };
 
   const handleRemoveFromRouting = async (
@@ -311,9 +356,126 @@ export default function ProvidersPage({
     }
   };
 
-  const toggleModelSelection = (model: string) => {
-    setSelectedModels((prev) =>
-      prev.includes(model) ? prev.filter((m) => m !== model) : [...prev, model]
+  const handleRoutingModeChange = async (mode: 'custom' | 'smart') => {
+    if (mode === routingMode) return;
+    setError(null);
+    try {
+      const smart = await getSmartRouting('text');
+      if (mode === 'custom') {
+        if (smart?.enabled) {
+          await saveSmartRouting('text', { ...smart, enabled: false });
+        }
+        setRoutingMode('custom');
+        return;
+      }
+
+      const roleRefs = (role: any) => {
+        if (!role) return [];
+        return Array.isArray(role) ? role : [role];
+      };
+      const hasRoles = ['design', 'implement'].every((roleName) => {
+        const refs = roleRefs((smart?.roles as any)?.[roleName]);
+        return (
+          refs.length > 0 &&
+          refs.every(
+            (ref: any) =>
+              Boolean(ref?.provider) && Boolean(ref?.model)
+          )
+        );
+      });
+      if (hasRoles) {
+        await saveSmartRouting('text', {
+          ...smart,
+          enabled: true,
+          defaultMode: 'smart',
+        });
+        setRoutingMode('smart');
+      } else {
+        setRoutingMode('smart');
+      }
+    } catch (e: any) {
+      setError(e?.message ?? String(e));
+    }
+  };
+
+  const renderCustomRoutingAddRow = (group: RoutingGroupKey) => {
+    if (expandedAddGroup !== group) {
+      return (
+        <button
+          type="button"
+          className="routing-add-trigger"
+          onClick={() => setExpandedAddGroup(group)}
+        >
+          {group === 'primary'
+            ? t('common.customRoutingAddPrimaryModel')
+            : t('common.customRoutingAddSecondaryModel')}
+        </button>
+      );
+    }
+
+    const draft = addModelDrafts[group];
+    const connectedProviders = providers.filter(
+      (p) => p.status === 'connected'
+    );
+    const key = draft.provider
+      ? providerKey(draft.provider, draft.configId || draft.provider)
+      : '';
+    const options = key ? customModelOptions[key] ?? [] : [];
+
+    return (
+      <div className="routing-item routing-item--add">
+        <select
+          className="input routing-add-select"
+          value={key}
+          onChange={(e) => handleAddProviderChange(group, e.target.value)}
+        >
+          <option value="">{t('common.smartRoutingSelectProvider')}</option>
+          {connectedProviders.map((p) => {
+            const value = providerKey(p.provider, p.configId ?? p.provider);
+            return (
+              <option key={value} value={value}>
+                {getProviderDisplayName(p.provider, t)}
+                {p.remark ? ` (${p.remark})` : ''}
+              </option>
+            );
+          })}
+        </select>
+        <ModelSelect
+          value={draft.model}
+          options={options}
+          disabled={!draft.provider}
+          placeholder={
+            customFetchingKey === key
+              ? t('common.loading')
+              : t('common.smartRoutingModelPlaceholder')
+          }
+          onChange={(model) => updateAddModelDraft(group, { model })}
+          className="routing-add-input"
+        />
+        <div className="routing-add-actions">
+          <button
+            type="button"
+            className="primary small"
+            disabled={
+              !draft.provider ||
+              !draft.model.trim() ||
+              addingRoutingGroup === group
+            }
+            onClick={() => void handleAddCustomModel(group)}
+          >
+            {addingRoutingGroup === group
+              ? t('common.adding')
+              : t('common.customRoutingAddConfirm')}
+          </button>
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => setExpandedAddGroup(null)}
+          >
+            {t('common.cancel')}
+          </button>
+        </div>
+      </div>
     );
   };
 
@@ -489,18 +651,22 @@ export default function ProvidersPage({
             }
             return (
               <>
+                {routingMode === 'custom' || activeCategory !== 'text' ? (
                 <div className="routing-section">
-                  <h2 className="section-title">{t('common.modelRouting')}</h2>
-                  {routing.length === 0 ? (
-                    activeProviders.length > 0 ? (
-                      <div className="notice-warning">
-                        {t('common.noRoutingModels')}
-                      </div>
-                    ) : (
-                      <div className="notice">
-                        {t('common.noRoutingConfigured')}
-                      </div>
-                    )
+                  {activeCategory === 'text' ? (
+                    <RoutingModeSwitch
+                      mode={routingMode}
+                      onChange={handleRoutingModeChange}
+                    />
+                  ) : (
+                    <h2 className="section-title">
+                      {t('common.customRouting')}
+                    </h2>
+                  )}
+                  {routing.length === 0 && activeProviders.length === 0 ? (
+                    <div className="notice">
+                      {t('common.noRoutingConfigured')}
+                    </div>
                   ) : (
                     <div className="routing-groups" ref={routingListRef}>
                       {(() => {
@@ -510,19 +676,17 @@ export default function ProvidersPage({
                         const lbEntries = routing.filter((e) => !e.isPrimary);
                         return (
                           <>
-                            {primaryEntries.length > 0 && (
-                              <div className="routing-group routing-group--primary">
-                                <div className="routing-group-header">
-                                  <span className="routing-group-icon">★</span>
-                                  <span className="routing-group-label">
-                                    {t('common.primaryFallback')}
-                                  </span>
-                                  {primaryEntries.length > 0 && (
-                                    <span className="routing-group-desc">
-                                      {t('common.primaryFallbackDesc')}
-                                    </span>
-                                  )}
-                                </div>
+                            <div className="routing-group routing-group--primary">
+                              <div className="routing-group-header">
+                                <span className="routing-group-icon">★</span>
+                                <span className="routing-group-label">
+                                  {t('common.primaryFallback')}
+                                </span>
+                                <span className="routing-group-desc">
+                                  {t('common.primaryFallbackDesc')}
+                                </span>
+                              </div>
+                              {primaryEntries.length > 0 && (
                                 <DndContext
                                   sensors={sensors}
                                   collisionDetection={closestCenter}
@@ -552,23 +716,22 @@ export default function ProvidersPage({
                                     </div>
                                   </SortableContext>
                                 </DndContext>
+                              )}
+                              {renderCustomRoutingAddRow('primary')}
+                            </div>
+                            <div className="routing-group routing-group--lb">
+                              <div className="routing-group-header">
+                                <span className="routing-group-icon">⟳</span>
+                                <span className="routing-group-label">
+                                  {primaryEntries.length === 0
+                                    ? t('common.randomAccess')
+                                    : t('common.loadBalancing')}
+                                </span>
+                                <span className="routing-group-desc">
+                                  {t('common.loadBalancingDesc')}
+                                </span>
                               </div>
-                            )}
-                            {lbEntries.length > 0 && (
-                              <div className="routing-group routing-group--lb">
-                                <div className="routing-group-header">
-                                  <span className="routing-group-icon">⟳</span>
-                                  <span className="routing-group-label">
-                                    {primaryEntries.length === 0
-                                      ? t('common.randomAccess')
-                                      : t('common.loadBalancing')}
-                                  </span>
-                                  {lbEntries.length > 0 && (
-                                    <span className="routing-group-desc">
-                                      {t('common.loadBalancingDesc')}
-                                    </span>
-                                  )}
-                                </div>
+                              {lbEntries.length > 0 && (
                                 <DndContext
                                   sensors={sensors}
                                   collisionDetection={closestCenter}
@@ -596,14 +759,23 @@ export default function ProvidersPage({
                                     </div>
                                   </SortableContext>
                                 </DndContext>
-                              </div>
-                            )}
+                              )}
+                              {renderCustomRoutingAddRow('secondary')}
+                            </div>
                           </>
                         );
                       })()}
                     </div>
                   )}
                 </div>
+                ) : (
+                  <SmartRoutingCard
+                    providers={providers}
+                    routingMode={routingMode}
+                    onRoutingModeChange={handleRoutingModeChange}
+                    onNotify={setNotification}
+                  />
+                )}
 
                 <div className="providers-section" style={{ marginTop: 16 }}>
                   <div className="section-title-row">
@@ -652,19 +824,6 @@ export default function ProvidersPage({
                                   </span>
                                 )}
                               </div>
-                              <div className="provider-actions">
-                                <button
-                                  className="secondary small"
-                                  onClick={() =>
-                                    openModelDialog(
-                                      p.provider,
-                                      p.configId ?? p.provider
-                                    )
-                                  }
-                                >
-                                  {t('common.addToRouting')}
-                                </button>
-                              </div>
                             </div>
                             {isExpanded && (
                               <div className="provider-expand-content">
@@ -683,84 +842,6 @@ export default function ProvidersPage({
         </div>
       </div>
 
-      {showModelDialog && modelDialogProvider && modelDialogConfigId && (
-        <div
-          className="dialog-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeModelDialog();
-          }}
-        >
-          <div className="dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="dialog-header">
-              <h3>
-                {t('common.selectModels', { provider: modelDialogProvider })}
-              </h3>
-              <button className="dialog-close" onClick={closeModelDialog}>
-                ×
-              </button>
-            </div>
-            <div className="dialog-body">
-              {(() => {
-                // Use provider-specific models
-                const modelIds = providerModels.length > 0 ? providerModels : [];
-                const routedModels = new Set(
-                  routing
-                    .filter(
-                      (r) =>
-                        r.provider === modelDialogProvider &&
-                        r.configId === modelDialogConfigId
-                    )
-                    .map((r) => r.model)
-                );
-                if (modelIds.length === 0) {
-                  return (
-                    <div className="muted">
-                      {t('common.noModelsAvailable', {
-                        category: activeCategory,
-                        provider: modelDialogProvider,
-                      })}
-                    </div>
-                  );
-                }
-                return modelIds.map((model) => (
-                  <label key={model} className="model-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={selectedModels.includes(model)}
-                      onChange={() => toggleModelSelection(model)}
-                      disabled={routedModels.has(model)}
-                    />
-                    <span className="model-name">{model}</span>
-                    {routedModels.has(model) && (
-                      <span className="muted">
-                        {' '}
-                        {t('common.alreadyInRouting')}
-                      </span>
-                    )}
-                  </label>
-                ));
-              })()}
-            </div>
-            <div className="dialog-footer">
-              <button className="secondary" onClick={closeModelDialog}>
-                {t('common.cancel')}
-              </button>
-              <button
-                className="primary"
-                disabled={selectedModels.length === 0 || addingModels}
-                onClick={handleAddModels}
-              >
-                {addingModels
-                  ? t('common.adding')
-                  : t('common.addModels', {
-                      count: selectedModels.length,
-                      plural: selectedModels.length > 1 ? 's' : '',
-                    })}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -48,9 +48,55 @@ export type ProviderConfig = {
   apiFormat?: 'openai' | 'anthropic';
 };
 
+export type SmartRoutingModelRef = {
+  provider: ProviderId;
+  configId?: string;
+  model: string;
+};
+
+export type SmartRoutingRole =
+  | SmartRoutingModelRef
+  | SmartRoutingModelRef[];
+
+export type SmartRoutingConfig = {
+  enabled?: boolean;
+  roles?: {
+    design?: SmartRoutingRole;
+    implement?: SmartRoutingRole;
+    classifier?: SmartRoutingRole;
+  };
+  virtualModels?: {
+    smart?: string;
+  };
+  defaultMode?: 'legacy' | 'smart';
+  guidance?: {
+    injectPlan?: boolean;
+    lazyPlan?: boolean;
+    maxPlanTokens?: number;
+    maxDesignCallsPerSession?: number;
+    maxDesignCallsPerRequest?: number;
+    escalateAfterFailures?: number;
+    failurePatterns?: string[];
+  };
+  session?: {
+    ttlSeconds?: number;
+    maxSessions?: number;
+    idHeaders?: string[];
+  };
+  budget?: {
+    maxCostUSDPerSession?: number;
+  };
+  modelPricing?: Record<
+    string,
+    { inputPer1M?: number; outputPer1M?: number }
+  >;
+  [key: string]: unknown;
+};
+
 export type CategoryConfig = {
   routing: RoutingEntry[];
   userConfig: Record<string, unknown> | null;
+  smartRouting?: SmartRoutingConfig;
 };
 
 export type UiConfigFile = {
@@ -411,6 +457,29 @@ export async function loadUserConfig(
 ): Promise<Record<string, unknown> | null> {
   const config = await loadUiConfig();
   return config[category]?.userConfig ?? null;
+}
+
+export async function getSmartRouting(
+  category: ModelCategory
+): Promise<SmartRoutingConfig | null> {
+  const config = await loadUiConfig();
+  const smart = config[category]?.smartRouting;
+  return smart && typeof smart === 'object' ? smart : null;
+}
+
+export async function saveSmartRouting(
+  category: ModelCategory,
+  smartRouting: SmartRoutingConfig
+): Promise<void> {
+  const config = await loadUiConfig();
+  const existing = config[category] ?? createEmptyCategoryConfig();
+  config[category] = {
+    ...existing,
+    routing: existing.routing ?? [],
+    userConfig: existing.userConfig ?? null,
+    smartRouting,
+  };
+  await saveUiConfig(config);
 }
 
 export async function syncUserConfigFromRouting(
