@@ -1,4 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { TEXT_PLAN_IDS, type TextPlanId } from '../types/models';
+
+const PLAN_KEYS: Record<TextPlanId, string> = {
+  '1': 'routingPlan1',
+  '2': 'routingPlan2',
+  '3': 'routingPlan3',
+};
 
 interface CategoryTabsProps {
   activePlan: TextPlanId;
@@ -9,6 +16,7 @@ export default function CategoryTabs({
   activePlan,
   onPlanChange,
 }: CategoryTabsProps) {
+  const { t } = useTranslation();
   return (
     <div className="category-tabs" role="tablist">
       {TEXT_PLAN_IDS.map((plan) => (
@@ -20,7 +28,7 @@ export default function CategoryTabs({
           className={`category-tab ${activePlan === plan ? 'active' : ''}`}
           onClick={() => onPlanChange(plan)}
         >
-          {plan}
+          {t(`common.${PLAN_KEYS[plan]}`)}
         </button>
       ))}
     </div>
