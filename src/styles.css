@@ -1484,6 +1484,28 @@ button.secondary {
   gap: 10px;
 }
 
+.smart-routing-field--inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.smart-routing-field--inline > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.smart-routing-field--inline > input {
+  flex: 0 0 auto;
+  width: 96px;
+  height: 28px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
 .smart-routing-actions {
   display: flex;
   justify-content: flex-end;

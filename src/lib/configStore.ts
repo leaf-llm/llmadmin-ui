@@ -67,7 +67,6 @@ export type SmartRoutingConfig = {
     injectPlan?: boolean;
     lazyPlan?: boolean;
     maxPlanTokens?: number;
-    maxDesignCallsPerSession?: number;
     maxDesignCallsPerRequest?: number;
     escalateAfterFailures?: number;
     failurePatterns?: string[];

@@ -112,8 +112,6 @@ export default function SmartRoutingCard({
               lazyPlan: smart.guidance?.lazyPlan ?? true,
               injectPlan: smart.guidance?.injectPlan ?? true,
               maxPlanTokens: smart.guidance?.maxPlanTokens,
-              maxDesignCallsPerSession:
-                smart.guidance?.maxDesignCallsPerSession ?? 5,
               maxDesignCallsPerRequest:
                 smart.guidance?.maxDesignCallsPerRequest,
               escalateAfterFailures:
@@ -320,8 +318,6 @@ export default function SmartRoutingCard({
           ...(config.guidance ?? {}),
           lazyPlan: config.guidance?.lazyPlan ?? true,
           injectPlan: config.guidance?.injectPlan ?? true,
-          maxDesignCallsPerSession:
-            config.guidance?.maxDesignCallsPerSession ?? 5,
           escalateAfterFailures:
             config.guidance?.escalateAfterFailures ?? 2,
         },
@@ -483,6 +479,57 @@ export default function SmartRoutingCard({
 
           {showAdvanced ? (
             <div className="smart-routing-advanced">
+              <label className="smart-routing-checkbox">
+                <input
+                  type="checkbox"
+                  checked={config.guidance?.lazyPlan !== false}
+                  onChange={(e) =>
+                    updateGuidance({ lazyPlan: e.target.checked })
+                  }
+                />
+                <span>
+                  {t('common.smartRoutingLazyPlanBefore')}
+                  <InfoIcon tip={t('common.smartRoutingLazyPlanTooltip')} />
+                  {t('common.smartRoutingLazyPlanAfter')}
+                </span>
+              </label>
+
+              <label className="smart-routing-checkbox">
+                <input
+                  type="checkbox"
+                  checked={config.guidance?.injectPlan !== false}
+                  onChange={(e) =>
+                    updateGuidance({ injectPlan: e.target.checked })
+                  }
+                />
+                <span>{t('common.smartRoutingInjectPlan')}</span>
+              </label>
+
+              <div className="smart-routing-number-grid">
+                <label className="smart-routing-field smart-routing-field--inline">
+                  <span>
+                    {t('common.smartRoutingEscalateAfter')}
+                    <InfoIcon
+                      tip={t('common.smartRoutingEscalateAfterTooltip')}
+                    />
+                  </span>
+                  <input
+                    className="input"
+                    type="number"
+                    min={1}
+                    value={config.guidance?.escalateAfterFailures ?? 2}
+                    onChange={(e) => {
+                      const value = parseInt(e.target.value, 10);
+                      updateGuidance({
+                        escalateAfterFailures: Number.isFinite(value)
+                          ? Math.max(1, value)
+                          : 1,
+                      });
+                    }}
+                  />
+                </label>
+              </div>
+
               <div className="smart-routing-role smart-routing-role--classifier">
                 <label className="smart-routing-label">
                   {t('common.smartRoutingClassifierModel')}
@@ -528,69 +575,6 @@ export default function SmartRoutingCard({
                 <div className="smart-routing-classifier-hint">
                   {t('common.smartRoutingClassifierHint')}
                 </div>
-              </div>
-
-              <label className="smart-routing-checkbox">
-                <input
-                  type="checkbox"
-                  checked={config.guidance?.lazyPlan !== false}
-                  onChange={(e) =>
-                    updateGuidance({ lazyPlan: e.target.checked })
-                  }
-                />
-                <span>
-                  {t('common.smartRoutingLazyPlanBefore')}
-                  <InfoIcon tip={t('common.smartRoutingLazyPlanTooltip')} />
-                  {t('common.smartRoutingLazyPlanAfter')}
-                </span>
-              </label>
-
-              <label className="smart-routing-checkbox">
-                <input
-                  type="checkbox"
-                  checked={config.guidance?.injectPlan !== false}
-                  onChange={(e) =>
-                    updateGuidance({ injectPlan: e.target.checked })
-                  }
-                />
-                <span>{t('common.smartRoutingInjectPlan')}</span>
-              </label>
-
-              <div className="smart-routing-number-grid">
-                <label className="smart-routing-field">
-                  <span>{t('common.smartRoutingMaxDesignCalls')}</span>
-                  <input
-                    className="input"
-                    type="number"
-                    min={0}
-                    value={config.guidance?.maxDesignCallsPerSession ?? 5}
-                    onChange={(e) => {
-                      const value = parseInt(e.target.value, 10);
-                      updateGuidance({
-                        maxDesignCallsPerSession: Number.isFinite(value)
-                          ? Math.max(0, value)
-                          : 0,
-                      });
-                    }}
-                  />
-                </label>
-                <label className="smart-routing-field">
-                  <span>{t('common.smartRoutingEscalateAfter')}</span>
-                  <input
-                    className="input"
-                    type="number"
-                    min={1}
-                    value={config.guidance?.escalateAfterFailures ?? 2}
-                    onChange={(e) => {
-                      const value = parseInt(e.target.value, 10);
-                      updateGuidance({
-                        escalateAfterFailures: Number.isFinite(value)
-                          ? Math.max(1, value)
-                          : 1,
-                      });
-                    }}
-                  />
-                </label>
               </div>
             </div>
           ) : null}
