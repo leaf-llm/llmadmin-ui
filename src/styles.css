@@ -1411,9 +1411,9 @@ button.secondary {
 }
 
 .routing-plan-toolbar__label {
-  font-size: 12px;
-  font-weight: 600;
-  color: rgba(17, 24, 39, 0.75);
+  font-size: 14px;
+  font-weight: 700;
+  color: inherit;
 }
 
 .routing-plan-toolbar .routing-mode-switch {
