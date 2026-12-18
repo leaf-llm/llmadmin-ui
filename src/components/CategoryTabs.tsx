@@ -8,10 +8,6 @@ interface CategoryTabsProps {
 
 const CATEGORY_KEYS: Record<ModelCategory, string> = {
   text: 'categoryText',
-  image: 'categoryImage',
-  video: 'categoryVideo',
-  audio: 'categoryAudio',
-  mcp: 'categoryMcp',
 };
 
 export default function CategoryTabs({

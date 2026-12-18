@@ -16,14 +16,7 @@ const VALID_CONFIG_KEYS = [
   'gateway',
   'server',
 ];
-const VALID_GATEWAY_KEYS = [
-  'providers',
-  'text',
-  'image',
-  'video',
-  'audio',
-  'mcp',
-];
+const VALID_GATEWAY_KEYS = ['providers', 'text'];
 const VALID_PROVIDERS = [
   'openai',
   'anthropic',
@@ -132,7 +125,7 @@ export default function SettingsPage() {
       }
     }
 
-    const categories = ['text', 'image', 'video', 'audio', 'mcp'];
+    const categories = ['text'];
     for (const cat of categories) {
       if (!g[cat] || typeof g[cat] !== 'object') {
         return `Missing or invalid category: ${cat}`;

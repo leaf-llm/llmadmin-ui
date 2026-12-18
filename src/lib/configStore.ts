@@ -21,15 +21,9 @@ export const SUPPORTED_PROVIDERS: ProviderId[] = [
   'anthropic-compatible',
 ];
 
-export type ModelCategory = 'text' | 'image' | 'video' | 'audio' | 'mcp';
+export type ModelCategory = 'text';
 
-export const MODEL_CATEGORIES: ModelCategory[] = [
-  'text',
-  'image',
-  'video',
-  'audio',
-  'mcp',
-];
+export const MODEL_CATEGORIES: ModelCategory[] = ['text'];
 
 export type RoutingEntry = {
   provider: ProviderId;
@@ -162,14 +156,39 @@ function createEmptyCategoryConfig(): CategoryConfig {
   };
 }
 
+function normalizeCategoryConfig(value: any): CategoryConfig {
+  const category: CategoryConfig = {
+    ...createEmptyCategoryConfig(),
+    routing: Array.isArray(value?.routing) ? value.routing : [],
+    userConfig:
+      value?.userConfig && typeof value.userConfig === 'object'
+        ? value.userConfig
+        : null,
+  };
+  if (
+    value?.smartRouting &&
+    typeof value.smartRouting === 'object' &&
+    !Array.isArray(value.smartRouting)
+  ) {
+    category.smartRouting = value.smartRouting;
+  }
+  return category;
+}
+
+function normalizeGatewayConfig(raw: any): UiConfigFile {
+  return {
+    providers:
+      raw?.providers && typeof raw.providers === 'object'
+        ? raw.providers
+        : {},
+    text: normalizeCategoryConfig(raw?.text),
+  };
+}
+
 export function createEmptyUiConfig(): UiConfigFile {
   return {
     providers: {},
     text: createEmptyCategoryConfig(),
-    image: createEmptyCategoryConfig(),
-    video: createEmptyCategoryConfig(),
-    audio: createEmptyCategoryConfig(),
-    mcp: createEmptyCategoryConfig(),
   };
 }
 
@@ -248,7 +267,7 @@ async function shellFileExists(path: string): Promise<boolean> {
 
 const DEFAULT_UNIFIED_CONFIG = JSON.stringify({
   settings: { plugins_enabled: ['default'], credentials: {}, cache: false, integrations: [] },
-  gateway: { providers: {}, text: { routing: [], userConfig: null }, image: { routing: [], userConfig: null }, video: { routing: [], userConfig: null }, audio: { routing: [], userConfig: null }, mcp: { routing: [], userConfig: null } },
+  gateway: { providers: {}, text: { routing: [], userConfig: null } },
   server: { port: 8700, headless: false },
 }, null, 2);
 
@@ -256,10 +275,6 @@ function createUiDefaultConfig(): UiConfigFile {
   return {
     providers: {},
     text: createEmptyCategoryConfig(),
-    image: createEmptyCategoryConfig(),
-    video: createEmptyCategoryConfig(),
-    audio: createEmptyCategoryConfig(),
-    mcp: createEmptyCategoryConfig(),
   };
 }
 
@@ -285,7 +300,7 @@ export async function loadUiConfig(): Promise<UiConfigFile> {
     try {
       const res = await adminClient.getConfig();
       const cfg = res?.config
-        ? { ...defaultConfig, ...(res.config as Partial<UiConfigFile>) }
+        ? normalizeGatewayConfig(res.config)
         : defaultConfig;
       setInMemoryConfig(cfg);
       return cfg;
@@ -333,7 +348,7 @@ export async function loadUiConfig(): Promise<UiConfigFile> {
 
     const parsed = JSON.parse(text);
     const cfg = parsed?.gateway
-      ? { ...defaultConfig, ...parsed.gateway }
+      ? normalizeGatewayConfig(parsed.gateway)
       : defaultConfig;
     setInMemoryConfig(cfg);
     return cfg;
