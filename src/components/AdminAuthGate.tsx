@@ -197,8 +197,7 @@ export default function AdminAuthGate({
               {submitting ? '验证中…' : '进入'}
             </button>
             <div style={styles.hint}>
-              token 由部署平台生成（Render Dashboard → Environment →
-              ADMIN_TOKEN）。仅保存在当前浏览器标签页的 sessionStorage。
+              首次可通过部署平台的 ADMIN_TOKEN 环境变量登录，之后可在设置页修改 admin_token。token 仅保存在当前浏览器标签页的 sessionStorage。
             </div>
           </>
         )}

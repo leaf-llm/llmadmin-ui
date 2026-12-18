@@ -288,6 +288,27 @@ export async function getMetrics(params: {
 
 export type UserConfig = Record<string, unknown> | null;
 
+export type AdminTokenSettings = {
+  ok?: boolean;
+  configured: boolean;
+  source: 'config' | 'env' | 'none';
+  masked?: string;
+  version?: string;
+};
+
+export async function getAdminTokenSettings(): Promise<AdminTokenSettings> {
+  return adminFetch<AdminTokenSettings>('/admin/admin-token');
+}
+
+export async function updateAdminTokenSetting(
+  token: string
+): Promise<AdminTokenSettings> {
+  return adminFetch<AdminTokenSettings>('/admin/admin-token', {
+    method: 'PUT',
+    body: JSON.stringify({ token }),
+  });
+}
+
 export type UiGatewayConfig = {
   providers?: Record<string, unknown[]>;
   text?: {
@@ -320,20 +341,6 @@ export async function getConfig(): Promise<{
   }>(`/admin/config`);
 }
 
-export async function getUnifiedConfig(): Promise<Record<string, unknown>> {
-  const res = await getConfig();
-  return res.unified ?? { gateway: res.config };
-}
-
-export async function saveUnifiedConfig(
-  unified: Record<string, unknown>
-): Promise<{ ok: boolean; version?: string }> {
-  return adminFetch<{ ok: boolean; version?: string }>(`/admin/config`, {
-    method: 'PUT',
-    body: JSON.stringify(unified),
-  });
-}
-
 export async function syncConfig(gateway: UiGatewayConfig): Promise<{
   ok: boolean;
   config?: UiGatewayConfig;
@@ -353,39 +360,6 @@ export async function deleteConfig(
   const qs = category ? `?category=${encodeURIComponent(category)}` : '';
   return adminFetch<{ ok: boolean }>(`/admin/config${qs}`, {
     method: 'DELETE',
-  });
-}
-
-export async function exportConfig(): Promise<Record<string, unknown>> {
-  const res = await adminFetch<{
-    config?: Record<string, unknown>;
-    ok?: boolean;
-    message?: string;
-  }>('/admin/config/export');
-  if (!res.config) {
-    throw new Error(res.message || 'Failed to export config');
-  }
-  return res.config;
-}
-
-export async function exportConfigToFile(
-  filePath?: string
-): Promise<{ ok: boolean; message?: string; path?: string }> {
-  return adminFetch<{ ok: boolean; message?: string; path?: string }>(
-    '/admin/config/export-file',
-    {
-      method: 'POST',
-      body: JSON.stringify(filePath ? { path: filePath } : {}),
-    }
-  );
-}
-
-export async function importConfig(
-  config: Record<string, unknown>
-): Promise<{ ok: boolean; message?: string }> {
-  return adminFetch<{ ok: boolean; message?: string }>('/admin/config/import', {
-    method: 'POST',
-    body: JSON.stringify(config),
   });
 }
 

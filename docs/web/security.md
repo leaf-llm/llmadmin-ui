@@ -5,7 +5,9 @@ deployment needs the following, and the template implements it by default.
 
 ## Tokens
 
-- `ADMIN_TOKEN` protects `/admin/*` and `/log/stream`.
+- `ADMIN_TOKEN` protects `/admin/*` and `/log/stream`. It can be changed from
+  the settings page; a stored `settings.admin_token` overrides the environment
+  variable.
 - `GATEWAY_API_KEY` protects `/v1/*`.
 - Generate both with `openssl rand -hex 32` (or let Render generate them).
 - Admin tokens are kept in `sessionStorage`, not `localStorage`. Closing the
@@ -35,16 +37,13 @@ deployment needs the following, and the template implements it by default.
 
 ## Data at rest
 
-- By default provider keys are stored in the unified config document at
-  `/tmp/llmadmin/conf.json`. That file is ephemeral and readable by the
-  container user; treat the container as a trusted boundary.
+- By default provider keys and the admin token are stored in the unified config
+  document at `/tmp/llmadmin/conf.json`. That file is ephemeral and readable by
+  the container user; treat the container as a trusted boundary.
 - If you switch to PostgreSQL, rely on the database provider's encryption at
   rest and network restrictions; do not expose the database publicly.
-- Config export includes provider keys. Treat exported files as secrets.
-  `GET /admin/config/export?redact=true` returns a shareable redacted copy.
-- File mode has no automatic backup: export the config before restarting or
-  redeploying. In PostgreSQL mode, back up the database or export config before
-  rotating keys.
+- File mode has no automatic backup: back up `conf.json` before restarting or
+  redeploying. In PostgreSQL mode, back up the database before rotating keys.
 
 ## Logging
 
