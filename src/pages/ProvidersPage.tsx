@@ -32,11 +32,13 @@ import {
   listProviderSummaries,
   getSmartRouting,
   saveSmartRouting,
+  getActiveTextPlan,
+  setActiveTextPlan,
 } from '../lib/configStore';
 import { testProviderConnectivity, getProviderModels } from '../api/adminClient';
 import CategoryTabs from '../components/CategoryTabs';
 import TopNotification from '../components/TopNotification';
-import { ModelCategory } from '../types/models';
+import { ModelCategory, type TextPlanId } from '../types/models';
 import {
   MODEL_CATEGORY_MAP,
   getModelsByProvider,
@@ -75,7 +77,9 @@ export default function ProvidersPage({
   const [expandedProviders, setExpandedProviders] = useState<Set<string>>(
     new Set()
   );
-  const [activeCategory, setActiveCategory] = useState<ModelCategory>('text');
+  const activeCategory: ModelCategory = 'text';
+  const [activePlan, setActivePlan] = useState<TextPlanId>('1');
+  const [reloadVersion, setReloadVersion] = useState(0);
   const [routingMode, setRoutingMode] = useState<'custom' | 'smart'>('smart');
   const [configInfo, setConfigInfo] = useState<
     Map<string, { remark?: string; apiKeyMasked?: string; baseUrl?: string }>
@@ -123,14 +127,17 @@ export default function ProvidersPage({
       setLoading(true);
       setError(null);
       try {
-        const [providersRes, routingRes] = await Promise.all([
+        const [providersRes, routingRes, planId, smart] = await Promise.all([
           listProviderSummaries(activeCategory),
           listRouting(activeCategory),
+          getActiveTextPlan(),
+          getSmartRouting('text'),
         ]);
         if (cancelled) return;
+        setActivePlan(planId);
         setProviders(providersRes.providers);
         setRouting(routingRes.routing);
-        setRoutingMode(activeCategory === 'text' ? 'smart' : 'custom');
+        setRoutingMode(smart?.enabled ? 'smart' : 'custom');
         setAddModelDrafts({
           primary: emptyAddRoutingDraft(),
           secondary: emptyAddRoutingDraft(),
@@ -172,7 +179,7 @@ export default function ProvidersPage({
     return () => {
       cancelled = true;
     };
-  }, [activeCategory]);
+  }, [activeCategory, reloadVersion]);
 
   const canSave = useMemo(() => {
     if (!savingProvider) return true;
@@ -353,6 +360,18 @@ export default function ProvidersPage({
       setError(e?.message ?? String(e));
       const routingRes = await listRouting(activeCategory);
       setRouting(routingRes.routing);
+    }
+  };
+
+  const handlePlanChange = async (plan: TextPlanId) => {
+    if (plan === activePlan) return;
+    setError(null);
+    try {
+      await setActiveTextPlan(plan);
+      setActivePlan(plan);
+      setReloadVersion((version) => version + 1);
+    } catch (e: any) {
+      setError(e?.message ?? String(e));
     }
   };
 
@@ -626,8 +645,8 @@ export default function ProvidersPage({
       )}
       <div className="category-content-wrapper">
         <CategoryTabs
-          activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
+          activePlan={activePlan}
+          onPlanChange={handlePlanChange}
         />
 
         <div className="category-content">
@@ -770,6 +789,7 @@ export default function ProvidersPage({
                 </div>
                 ) : (
                   <SmartRoutingCard
+                    key={activePlan}
                     providers={providers}
                     routingMode={routingMode}
                     onRoutingModeChange={handleRoutingModeChange}

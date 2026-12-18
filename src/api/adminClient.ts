@@ -290,7 +290,17 @@ export type UserConfig = Record<string, unknown> | null;
 
 export type UiGatewayConfig = {
   providers?: Record<string, unknown[]>;
-  text?: { routing?: unknown[]; userConfig?: unknown; smartRouting?: unknown };
+  text?: {
+    routing?: unknown[];
+    userConfig?: unknown;
+    smartRouting?: unknown;
+    activePlan?: string;
+    plans?: Record<
+      string,
+      { routing?: unknown[]; userConfig?: unknown; smartRouting?: unknown }
+    >;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 };
 

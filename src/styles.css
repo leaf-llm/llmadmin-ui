@@ -609,12 +609,12 @@ button.secondary.small {
 /* Category Tabs - Chrome browser style */
 .category-tabs {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   margin-bottom: 0;
   flex-wrap: wrap;
-  padding-left: 8px;
+  padding: 4px 6px 0;
   background: rgba(15, 23, 42, 0.06);
-  border-radius: 12px 12px 0 0;
+  border-radius: 10px 10px 0 0;
 }
 
 .category-content-wrapper {
@@ -645,12 +645,15 @@ button.secondary.small {
 }
 
 .category-tab {
-  padding: 10px 20px 12px;
+  min-width: 34px;
+  padding: 5px 12px 7px;
   border: none;
-  border-radius: 12px 12px 0 0;
+  border-radius: 8px 8px 0 0;
   background: transparent;
   cursor: pointer;
-  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
   color: rgba(17, 24, 39, 0.55);
   transition: all 0.15s ease;
   position: relative;
@@ -665,10 +668,10 @@ button.secondary.small {
 .category-tab.active {
   background: #ffffff;
   color: #1d4ed8;
-  font-weight: 600;
+  font-weight: 700;
   z-index: 1;
   box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.08);
-  border-radius: 12px 12px 0 0;
+  border-radius: 8px 8px 0 0;
 }
 
 .category-tab.active::before {

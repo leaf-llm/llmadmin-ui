@@ -1,30 +1,26 @@
-import { useTranslation } from 'react-i18next';
-import { ModelCategory, VISIBLE_CATEGORIES } from '../types/models';
+import { TEXT_PLAN_IDS, type TextPlanId } from '../types/models';
 
 interface CategoryTabsProps {
-  activeCategory: ModelCategory;
-  onCategoryChange: (category: ModelCategory) => void;
+  activePlan: TextPlanId;
+  onPlanChange: (plan: TextPlanId) => void;
 }
 
-const CATEGORY_KEYS: Record<ModelCategory, string> = {
-  text: 'categoryText',
-};
-
 export default function CategoryTabs({
-  activeCategory,
-  onCategoryChange,
+  activePlan,
+  onPlanChange,
 }: CategoryTabsProps) {
-  const { t } = useTranslation();
-
   return (
-    <div className="category-tabs">
-      {VISIBLE_CATEGORIES.map((category) => (
+    <div className="category-tabs" role="tablist">
+      {TEXT_PLAN_IDS.map((plan) => (
         <button
-          key={category}
-          className={`category-tab ${activeCategory === category ? 'active' : ''}`}
-          onClick={() => onCategoryChange(category)}
+          key={plan}
+          type="button"
+          role="tab"
+          aria-selected={activePlan === plan}
+          className={`category-tab ${activePlan === plan ? 'active' : ''}`}
+          onClick={() => onPlanChange(plan)}
         >
-          {t(`common.${CATEGORY_KEYS[category]}`)}
+          {plan}
         </button>
       ))}
     </div>
