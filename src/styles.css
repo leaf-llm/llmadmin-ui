@@ -1375,3 +1375,407 @@ button.secondary {
   font-weight: 500;
 }
 
+
+/* Smart routing card */
+.smart-routing-card {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.smart-routing-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.smart-routing-header .section-title {
+  margin-bottom: 4px;
+}
+
+.smart-routing-desc {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(17, 24, 39, 0.6);
+  line-height: 1.5;
+}
+
+.smart-routing-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.smart-routing-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.smart-routing-role,
+.smart-routing-pricing,
+.smart-routing-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.smart-routing-label,
+.smart-routing-field > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(17, 24, 39, 0.75);
+}
+
+.smart-routing-role-inputs {
+  display: flex;
+  gap: 8px;
+}
+
+.smart-routing-role-inputs > select,
+.smart-routing-role-inputs > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.smart-routing-hints {
+  font-size: 12px;
+  color: rgba(17, 24, 39, 0.55);
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.smart-routing-advanced-toggle {
+  align-self: flex-start;
+}
+
+.smart-routing-advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.025);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.smart-routing-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.smart-routing-number-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.smart-routing-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Routing mode segmented switch (custom vs smart) */
+.routing-mode-switch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.routing-mode-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.routing-mode-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(17, 24, 39, 0.75);
+}
+
+.routing-mode-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  gap: 2px;
+}
+
+.routing-mode-tab {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(17, 24, 39, 0.65);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.routing-mode-tab:hover {
+  color: rgba(17, 24, 39, 0.9);
+}
+
+.routing-mode-tab.is-active {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.routing-mode-hint {
+  font-size: 12px;
+  color: rgba(17, 24, 39, 0.55);
+}
+
+.smart-routing-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgba(17, 24, 39, 0.55);
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.smart-routing-status.is-active {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+/* Smart routing role rows share the custom routing list item look */
+.smart-routing-role > .smart-routing-label {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(17, 24, 39, 0.6);
+}
+
+.smart-routing-role--design > .smart-routing-label {
+  color: #1d4ed8;
+}
+
+.smart-routing-role-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 6px;
+}
+
+.smart-routing-role-row .smart-routing-role-inputs {
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.smart-routing-role-row .smart-routing-role-inputs > select,
+.smart-routing-role-row .smart-routing-role-inputs > input {
+  height: 28px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #ffffff;
+}
+
+.smart-routing-add-model {
+  align-self: stretch;
+}
+
+.smart-routing-remove {
+  white-space: nowrap;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+/* Circled info icon with hover tooltip */
+.smart-routing-info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  color: rgba(17, 24, 39, 0.5);
+  cursor: help;
+  user-select: none;
+  outline: none;
+}
+
+.smart-routing-info svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+}
+
+.smart-routing-info:hover,
+.smart-routing-info:focus-visible {
+  color: #1d4ed8;
+}
+
+.smart-routing-info::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: 300px;
+  max-width: min(300px, 70vw);
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(17, 24, 39, 0.94);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.55;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+  z-index: 20;
+}
+
+.smart-routing-info:hover::after,
+.smart-routing-info:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Custom routing: add-model trigger and inline row matching sortable items */
+.routing-add-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px dashed rgba(15, 23, 42, 0.18);
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(17, 24, 39, 0.55);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.routing-add-trigger:hover {
+  border-color: rgba(37, 99, 235, 0.45);
+  background: rgba(37, 99, 235, 0.04);
+  color: #1d4ed8;
+}
+
+.routing-item--add {
+  cursor: default;
+  background: rgba(15, 23, 42, 0.02);
+  border-style: dashed;
+  flex-wrap: wrap;
+}
+
+.routing-item--add:hover {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+.routing-item--add .routing-add-select,
+.routing-item--add .routing-add-input {
+  height: 28px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.routing-item--add .routing-add-select {
+  flex: 0 0 min(46%, 230px);
+}
+
+.routing-item--add .routing-add-input {
+  flex: 1 1 140px;
+}
+
+.routing-add-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.routing-add-actions button {
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+/* Provider select and model input share the same dropdown appearance */
+.smart-routing-role-row .smart-routing-role-inputs > select,
+.routing-item--add .routing-add-select,
+.smart-routing-role-row .smart-routing-role-inputs > input,
+.routing-item--add .routing-add-input {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 28px;
+  padding: 4px 26px 4px 8px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 6px;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 10px 6px;
+  font-size: 12px;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.smart-routing-role-row .smart-routing-role-inputs > select:focus,
+.routing-item--add .routing-add-select:focus,
+.smart-routing-role-row .smart-routing-role-inputs > input:focus,
+.routing-item--add .routing-add-input:focus {
+  outline: none;
+  border-color: rgba(37, 99, 235, 0.5);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.smart-routing-role-row .smart-routing-role-inputs > input::-webkit-calendar-picker-indicator,
+.routing-item--add .routing-add-input::-webkit-calendar-picker-indicator {
+  display: none !important;
+  opacity: 0;
+}
+
+.smart-routing-classifier-hint {
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(17, 24, 39, 0.55);
+}

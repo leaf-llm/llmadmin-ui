@@ -165,6 +165,61 @@ export default function SettingsPage() {
       ) {
         return `Category "${cat}" "userConfig" must be null or object`;
       }
+      const smartRouting = catConfig.smartRouting;
+      if (smartRouting !== undefined) {
+        if (
+          !smartRouting ||
+          typeof smartRouting !== 'object' ||
+          Array.isArray(smartRouting)
+        ) {
+          return `Category "${cat}" "smartRouting" must be an object`;
+        }
+        const smart = smartRouting as Record<string, unknown>;
+        if (
+          smart.enabled !== undefined &&
+          typeof smart.enabled !== 'boolean'
+        ) {
+          return `Category "${cat}" smartRouting "enabled" must be boolean`;
+        }
+        if (smart.roles !== undefined) {
+          if (
+            !smart.roles ||
+            typeof smart.roles !== 'object' ||
+            Array.isArray(smart.roles)
+          ) {
+            return `Category "${cat}" smartRouting "roles" must be an object`;
+          }
+          const roles = smart.roles as Record<string, unknown>;
+          for (const roleName of ['design', 'implement', 'classifier']) {
+            const role = roles[roleName];
+            if (role === undefined) continue;
+            const refs = Array.isArray(role) ? role : [role];
+            if (refs.length === 0) {
+              return `Category "${cat}" smartRouting role "${roleName}" must not be empty`;
+            }
+            if (refs.length > 50) {
+              return `Category "${cat}" smartRouting role "${roleName}" has too many models`;
+            }
+            for (const ref of refs) {
+              if (!ref || typeof ref !== 'object' || Array.isArray(ref)) {
+                return `Category "${cat}" smartRouting role "${roleName}" must be an object or array of objects`;
+              }
+              const entry = ref as Record<string, unknown>;
+              if (typeof entry.provider !== 'string' || !entry.provider) {
+                return `Category "${cat}" smartRouting role "${roleName}" missing provider`;
+              }
+              if (typeof entry.model !== 'string' || !entry.model) {
+                return `Category "${cat}" smartRouting role "${roleName}" missing model`;
+              }
+            }
+          }
+        }
+        if (smart.defaultMode !== undefined) {
+          if (smart.defaultMode !== 'legacy' && smart.defaultMode !== 'smart') {
+            return `Category "${cat}" smartRouting "defaultMode" must be "legacy" or "smart"`;
+          }
+        }
+      }
     }
 
     return '';

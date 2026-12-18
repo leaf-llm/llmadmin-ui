@@ -290,11 +290,11 @@ export type UserConfig = Record<string, unknown> | null;
 
 export type UiGatewayConfig = {
   providers?: Record<string, unknown[]>;
-  text?: { routing?: unknown[]; userConfig?: unknown };
-  image?: { routing?: unknown[]; userConfig?: unknown };
-  video?: { routing?: unknown[]; userConfig?: unknown };
-  audio?: { routing?: unknown[]; userConfig?: unknown };
-  mcp?: { routing?: unknown[]; userConfig?: unknown };
+  text?: { routing?: unknown[]; userConfig?: unknown; smartRouting?: unknown };
+  image?: { routing?: unknown[]; userConfig?: unknown; smartRouting?: unknown };
+  video?: { routing?: unknown[]; userConfig?: unknown; smartRouting?: unknown };
+  audio?: { routing?: unknown[]; userConfig?: unknown; smartRouting?: unknown };
+  mcp?: { routing?: unknown[]; userConfig?: unknown; smartRouting?: unknown };
   [key: string]: unknown;
 };
 
