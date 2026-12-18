@@ -629,10 +629,10 @@ button.secondary.small {
 }
 
 .routing-section {
-  padding: 16px;
-  background: rgba(15, 23, 42, 0.04);
-  border-radius: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.1);
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
   margin-top: 16px;
 }
 
@@ -1394,10 +1394,10 @@ button.secondary {
 /* Smart routing card */
 .smart-routing-card {
   margin-top: 16px;
-  padding: 16px;
-  border: 1px solid rgba(15, 23, 42, 0.1);
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.04);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: 12px;
