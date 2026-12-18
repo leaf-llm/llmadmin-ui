@@ -29,8 +29,9 @@ Render / Docker web service (Node 22)
   free-plan sleep/wake can wipe `/tmp`, losing config and usage.
 - Only one instance is safe: the JSON file has no cross-instance locking.
 
-Export the config from **Settings → Export** before restarting if you need a
-backup, and import it after a cold start.
+Back up `/tmp/llmadmin/conf.json` before restarting if you need a copy; the
+admin token is stored there under `settings.admin_token` when set from the
+Settings page.
 
 ## Optional storage: PostgreSQL
 
