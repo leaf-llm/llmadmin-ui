@@ -634,6 +634,15 @@ export default function ProvidersPage({
     );
   };
 
+  const activeProviders = providers.filter((p) => p.status === 'connected');
+  const routedProviderModels = new Map<string, string[]>();
+  for (const entry of routing) {
+    const key = `${entry.provider}:${entry.configId}`;
+    const existing = routedProviderModels.get(key) ?? [];
+    existing.push(entry.model);
+    routedProviderModels.set(key, existing);
+  }
+
   return (
     <div>
       {notification && (
@@ -658,16 +667,6 @@ export default function ProvidersPage({
           ) : null}
 
           {(() => {
-            const activeProviders = providers.filter(
-              (p) => p.status === 'connected'
-            );
-            const routedProviderModels = new Map<string, string[]>();
-            for (const entry of routing) {
-              const key = `${entry.provider}:${entry.configId}`;
-              const existing = routedProviderModels.get(key) ?? [];
-              existing.push(entry.model);
-              routedProviderModels.set(key, existing);
-            }
             return (
               <>
                 {routingMode === 'custom' || activeCategory !== 'text' ? (
@@ -796,8 +795,14 @@ export default function ProvidersPage({
                     onNotify={setNotification}
                   />
                 )}
+              </>
+            );
+          })()}
+        </div>
+      </div>
 
-                <div className="providers-section" style={{ marginTop: 16 }}>
+      <div className="category-content-wrapper providers-card">
+        <div className="providers-section providers-section--card">
                   <div className="section-title-row">
                     <h2 className="section-title">
                       {t('common.activeProviders')}
@@ -856,11 +861,7 @@ export default function ProvidersPage({
                     </div>
                   )}
                 </div>
-              </>
-            );
-          })()}
         </div>
-      </div>
 
     </div>
   );

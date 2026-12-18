@@ -644,6 +644,18 @@ button.secondary.small {
   margin-top: 16px;
 }
 
+.providers-card {
+  margin-top: 16px;
+}
+
+.providers-section--card {
+  margin-top: 0;
+  padding: 16px 16px 24px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
 .category-tab {
   min-width: 34px;
   padding: 5px 12px 7px;
