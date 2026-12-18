@@ -435,15 +435,6 @@ export default function SmartRoutingCard({
     <div className="smart-routing-card">
       <div className="smart-routing-header">
         <p className="smart-routing-desc">{t('common.smartRoutingDesc')}</p>
-        <span
-          className={`smart-routing-status${
-            config.enabled ? ' is-active' : ''
-          }`}
-        >
-          {config.enabled
-            ? t('common.smartRoutingStatusActive')
-            : t('common.smartRoutingStatusInactive')}
-        </span>
       </div>
 
       {loading ? (

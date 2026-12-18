@@ -1644,25 +1644,6 @@ button.secondary {
   color: rgba(17, 24, 39, 0.55);
 }
 
-.smart-routing-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: rgba(17, 24, 39, 0.55);
-  background: rgba(15, 23, 42, 0.06);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-.smart-routing-status.is-active {
-  color: #047857;
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.25);
-}
-
 /* Smart routing role rows share the custom routing list item look */
 .smart-routing-role > .smart-routing-label {
   display: flex;
