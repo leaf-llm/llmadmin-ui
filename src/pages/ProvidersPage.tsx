@@ -38,7 +38,11 @@ import {
 import { testProviderConnectivity, getProviderModels } from '../api/adminClient';
 import CategoryTabs from '../components/CategoryTabs';
 import TopNotification from '../components/TopNotification';
-import { ModelCategory, type TextPlanId } from '../types/models';
+import {
+  ModelCategory,
+  TEXT_PLAN_LABEL_KEYS,
+  type TextPlanId,
+} from '../types/models';
 import {
   MODEL_CATEGORY_MAP,
   getModelsByProvider,
@@ -81,6 +85,7 @@ export default function ProvidersPage({
   const [activePlan, setActivePlan] = useState<TextPlanId>('1');
   const [reloadVersion, setReloadVersion] = useState(0);
   const [routingMode, setRoutingMode] = useState<'custom' | 'smart'>('smart');
+  const [smartActive, setSmartActive] = useState(false);
   const [configInfo, setConfigInfo] = useState<
     Map<string, { remark?: string; apiKeyMasked?: string; baseUrl?: string }>
   >(new Map());
@@ -137,7 +142,8 @@ export default function ProvidersPage({
         setActivePlan(planId);
         setProviders(providersRes.providers);
         setRouting(routingRes.routing);
-        setRoutingMode(smart?.enabled ? 'smart' : 'custom');
+        setRoutingMode(smart?.enabled === false ? 'custom' : 'smart');
+        setSmartActive(smart?.enabled === true);
         setAddModelDrafts({
           primary: emptyAddRoutingDraft(),
           secondary: emptyAddRoutingDraft(),
@@ -381,10 +387,12 @@ export default function ProvidersPage({
     try {
       const smart = await getSmartRouting('text');
       if (mode === 'custom') {
-        if (smart?.enabled) {
-          await saveSmartRouting('text', { ...smart, enabled: false });
-        }
+        await saveSmartRouting('text', {
+          ...(smart ?? {}),
+          enabled: false,
+        });
         setRoutingMode('custom');
+        setSmartActive(false);
         return;
       }
 
@@ -409,8 +417,10 @@ export default function ProvidersPage({
           defaultMode: 'smart',
         });
         setRoutingMode('smart');
+        setSmartActive(true);
       } else {
         setRoutingMode('smart');
+        setSmartActive(false);
       }
     } catch (e: any) {
       setError(e?.message ?? String(e));
@@ -642,6 +652,24 @@ export default function ProvidersPage({
     existing.push(entry.model);
     routedProviderModels.set(key, existing);
   }
+  const activePlanLabel = t(
+    `common.${TEXT_PLAN_LABEL_KEYS[activePlan]}`
+  );
+  const routingModeSummary =
+    routingMode === 'smart'
+      ? t('common.routingPlanSmartMode', {
+          status: smartActive
+            ? t('common.smartRoutingStatusActive')
+            : t('common.smartRoutingStatusInactive'),
+        })
+      : t('common.routingPlanCustomMode', {
+          detail:
+            routing.length > 0
+              ? t('common.routingPlanRouteCount', {
+                  count: routing.length,
+                })
+              : t('common.routingPlanNoRoutes'),
+        });
 
   return (
     <div>
@@ -659,6 +687,27 @@ export default function ProvidersPage({
         />
 
         <div className="category-content">
+          <div className="routing-plan-toolbar">
+            <div className="routing-plan-toolbar__mode">
+              <span className="routing-plan-toolbar__label">
+                {t('common.routingModeLabel')}
+              </span>
+              <RoutingModeSwitch
+                mode={routingMode}
+                onChange={handleRoutingModeChange}
+              />
+            </div>
+            <div
+              className={`routing-plan-status${
+                routingMode === 'smart' && smartActive ? ' is-active' : ''
+              }`}
+            >
+              {t('common.routingPlanCurrent', {
+                plan: activePlanLabel,
+                mode: routingModeSummary,
+              })}
+            </div>
+          </div>
           {error ? <div className="error">{error}</div> : null}
           {loading ? <div className="muted">{t('common.loading')}</div> : null}
 
@@ -669,18 +718,8 @@ export default function ProvidersPage({
           {(() => {
             return (
               <>
-                {routingMode === 'custom' || activeCategory !== 'text' ? (
+                {routingMode === 'custom' ? (
                 <div className="routing-section">
-                  {activeCategory === 'text' ? (
-                    <RoutingModeSwitch
-                      mode={routingMode}
-                      onChange={handleRoutingModeChange}
-                    />
-                  ) : (
-                    <h2 className="section-title">
-                      {t('common.customRouting')}
-                    </h2>
-                  )}
                   {routing.length === 0 && activeProviders.length === 0 ? (
                     <div className="notice">
                       {t('common.noRoutingConfigured')}
@@ -790,9 +829,10 @@ export default function ProvidersPage({
                   <SmartRoutingCard
                     key={activePlan}
                     providers={providers}
-                    routingMode={routingMode}
-                    onRoutingModeChange={handleRoutingModeChange}
                     onNotify={setNotification}
+                    onSaved={(config) =>
+                      setSmartActive(config.enabled === true)
+                    }
                   />
                 )}
               </>

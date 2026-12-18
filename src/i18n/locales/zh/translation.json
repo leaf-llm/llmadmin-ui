@@ -171,7 +171,14 @@
     "maxRetriesExceeded": "超过最大重试次数",
     "connecting": "连接中...",
     "running": "运行中",
-    "usageDisclaimer": "* 该用量统计仅供参考，详情请查询供应商账单"
+    "usageDisclaimer": "* 该用量统计仅供参考，详情请查询供应商账单",
+    "routingModeLabel": "路由模式",
+    "routingPlanCurrent": "当前：{{plan}} · {{mode}}",
+    "routingPlanSmartMode": "智能路由（{{status}}）",
+    "routingPlanCustomMode": "自定义路由（{{detail}}）",
+    "routingPlanRouteCount": "{{count}} 条路由",
+    "routingPlanNoRoutes": "未配置路由",
+    "routingPlanNotEnabledHint": "尚未启用，配置完成后点击「保存并启用智能路由」生效。"
   },
   "plugins": {
     "configured": "已配置",

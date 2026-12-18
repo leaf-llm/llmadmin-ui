@@ -10,7 +10,6 @@ import {
   type SmartRoutingRole,
 } from '../lib/configStore';
 import { getProviderDisplayName } from '../lib/providerDisplay';
-import RoutingModeSwitch from './RoutingModeSwitch';
 import InfoIcon from './InfoIcon';
 import ModelSelect from './ModelSelect';
 
@@ -18,12 +17,11 @@ type RoleName = 'design' | 'implement';
 
 type SmartRoutingCardProps = {
   providers: ProviderSummary[];
-  routingMode: 'custom' | 'smart';
-  onRoutingModeChange: (mode: 'custom' | 'smart') => void;
   onNotify?: (notification: {
     message: string;
     type: 'error' | 'notice';
   }) => void;
+  onSaved?: (config: SmartRoutingConfig) => void;
 };
 
 function providerKey(provider: string, configId?: string): string {
@@ -64,9 +62,8 @@ function getClassifierRef(config: SmartRoutingConfig): SmartRoutingModelRef {
 
 export default function SmartRoutingCard({
   providers,
-  routingMode,
-  onRoutingModeChange,
   onNotify,
+  onSaved,
 }: SmartRoutingCardProps) {
   const { t } = useTranslation();
   const [config, setConfig] = useState<SmartRoutingConfig>({
@@ -325,6 +322,7 @@ export default function SmartRoutingCard({
 
       await saveSmartRouting('text', nextConfig);
       setConfig(nextConfig);
+      onSaved?.(nextConfig);
       onNotify?.({
         message: t('common.smartRoutingSaved'),
         type: 'notice',
@@ -435,10 +433,6 @@ export default function SmartRoutingCard({
 
   return (
     <div className="smart-routing-card">
-      <RoutingModeSwitch
-        mode={routingMode}
-        onChange={onRoutingModeChange}
-      />
       <div className="smart-routing-header">
         <p className="smart-routing-desc">{t('common.smartRoutingDesc')}</p>
         <span
@@ -456,6 +450,11 @@ export default function SmartRoutingCard({
         <div className="muted">{t('common.loading')}</div>
       ) : (
         <>
+          {!config.enabled ? (
+            <div className="smart-routing-not-enabled-hint">
+              {t('common.routingPlanNotEnabledHint')}
+            </div>
+          ) : null}
           {connectedProviders.length === 0 ? (
             <div className="notice">{t('common.smartRoutingNoProviders')}</div>
           ) : null}

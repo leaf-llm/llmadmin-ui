@@ -171,7 +171,14 @@
     "maxRetriesExceeded": "Max retries exceeded",
     "connecting": "Connecting...",
     "running": "Running",
-    "usageDisclaimer": "* This usage statistics is for reference only. For details, please check the provider's bill."
+    "usageDisclaimer": "* This usage statistics is for reference only. For details, please check the provider's bill.",
+    "routingModeLabel": "Routing mode",
+    "routingPlanCurrent": "Current: {{plan}} · {{mode}}",
+    "routingPlanSmartMode": "Smart Routing ({{status}})",
+    "routingPlanCustomMode": "Custom Routing ({{detail}})",
+    "routingPlanRouteCount": "{{count}} routes",
+    "routingPlanNoRoutes": "No routes configured",
+    "routingPlanNotEnabledHint": "Not enabled yet. Configure the models and click \"Save & enable smart routing\" to activate."
   },
   "plugins": {
     "configured": "Configured",
