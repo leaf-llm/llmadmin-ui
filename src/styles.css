@@ -1439,9 +1439,9 @@ button.secondary {
   gap: 8px;
 }
 
-.settings-row__control > input {
+.settings-row__control > input,
+.settings-input-wrap > input {
   flex: 0 0 auto;
-  width: 180px;
   box-sizing: border-box;
   appearance: none;
   -webkit-appearance: none;
@@ -1451,7 +1451,12 @@ button.secondary {
   color: #111827;
 }
 
-.settings-row__control > input:focus {
+.settings-row__control > input {
+  width: 180px;
+}
+
+.settings-row__control > input:focus,
+.settings-input-wrap > input:focus {
   outline: none;
   border-color: rgba(37, 99, 235, 0.5);
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
@@ -1459,6 +1464,47 @@ button.secondary {
 
 .settings-row__control > input.settings-port-input {
   width: 96px;
+}
+
+.settings-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  width: 180px;
+}
+
+.settings-input-wrap > input {
+  width: 100%;
+  padding-right: 34px;
+}
+
+.settings-eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(17, 24, 39, 0.5);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.settings-eye:hover {
+  color: rgba(17, 24, 39, 0.85);
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.settings-eye:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .settings-row__control > button {
