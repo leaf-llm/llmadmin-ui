@@ -177,7 +177,9 @@
     "serverPortInvalid": "Enter a port number between 1 and 65535",
     "serverPortOverrideCli": "Currently overridden by --port={{port}}. On restart the CLI flag wins and the configured port will not take effect.",
     "serverPortOverrideEnv": "Currently overridden by PORT={{port}}. On restart the environment variable wins and the configured port will not take effect.",
-    "adminTokenConfiguredPlaceholder": "Current {{masked}}, enter a new admin_token"
+    "adminTokenConfiguredPlaceholder": "Current {{masked}}, enter a new admin_token",
+    "adminTokenHelp": "Protects the admin console. Changes take effect immediately, override ADMIN_TOKEN, and sync this browser session.",
+    "serverPortHelp": "Restart the gateway to apply. Can be overridden by the --port flag or the PORT environment variable."
   },
   "plugins": {
     "configured": "Configured",

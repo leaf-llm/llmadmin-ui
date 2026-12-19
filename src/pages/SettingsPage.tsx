@@ -149,6 +149,7 @@ export default function SettingsPage() {
               </button>
             </div>
           </form>
+          <div className="settings-help">{t('common.adminTokenHelp')}</div>
           {tokenError ? (
             <div className="settings-row__message settings-row__message--error">
               {tokenError}
@@ -187,6 +188,7 @@ export default function SettingsPage() {
               </button>
             </div>
           </form>
+          <div className="settings-help">{t('common.serverPortHelp')}</div>
           {override ? (
             <div className="settings-row__message settings-row__message--warning">
               {override.source === 'cli'

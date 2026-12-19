@@ -177,7 +177,9 @@
     "serverPortInvalid": "请输入 1 - 65535 之间的端口号",
     "serverPortOverrideCli": "当前由启动参数 --port={{port}} 指定，重启时会优先使用启动参数，配置端口不会生效。",
     "serverPortOverrideEnv": "当前由环境变量 PORT={{port}} 指定，重启时会优先使用环境变量，配置端口不会生效。",
-    "adminTokenConfiguredPlaceholder": "当前 {{masked}}，输入新的 admin_token"
+    "adminTokenConfiguredPlaceholder": "当前 {{masked}}，输入新的 admin_token",
+    "adminTokenHelp": "用于保护管理后台，保存后立即生效并优先于环境变量 ADMIN_TOKEN；当前浏览器会话会自动同步新 token。",
+    "serverPortHelp": "修改后需要重启网关生效，也可通过启动参数 --port 或环境变量 PORT 覆盖。"
   },
   "plugins": {
     "configured": "已配置",
