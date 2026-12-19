@@ -408,25 +408,15 @@ export async function loadUiConfig(): Promise<UiConfigFile> {
 
   if (!isDesktopMode()) {
     // Web mode: fetch from the dev server / production gateway over HTTP.
-    // On failure, fall back to the default and log a warning so callers
-    // (which don't handle rejections) keep working.
-    try {
-      const res = await adminClient.getConfig();
-      const cfg = res?.config
-        ? normalizeGatewayConfig(res.config)
-        : defaultConfig;
-      setInMemoryConfig(cfg);
-      return cfg;
-    } catch (e) {
-      if (e instanceof adminClient.AdminAuthError) {
-        // Let the login gate handle this instead of silently rendering an
-        // empty configuration that looks like data loss.
-        throw e;
-      }
-      console.warn('loadUiConfig (web mode) error:', e);
-      setInMemoryConfig(defaultConfig);
-      return defaultConfig;
-    }
+    // Never fall back to an empty config here: a later mutation would save
+    // that empty default back and wipe the real config (e.g. after a Render
+    // cold-start timeout).
+    const res = await adminClient.getConfig();
+    const cfg = res?.config
+      ? normalizeGatewayConfig(res.config)
+      : defaultConfig;
+    setInMemoryConfig(cfg);
+    return cfg;
   }
 
   const Neutralino = getNeutralino();

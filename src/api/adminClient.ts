@@ -96,7 +96,7 @@ export type MetricsResponse = {
 
 const ADMIN_TOKEN_KEY = 'llmadmin_admin_token';
 const LEGACY_TOKEN_KEY = 'adminToken';
-const REQUEST_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 90000;
 const MAX_RETRIES = 2;
 
 export class AdminAuthError extends Error {
@@ -176,7 +176,9 @@ export async function adminFetch<T>(
   }
 
   const method = (options?.method || 'GET').toUpperCase();
-  const retryable = method === 'GET' || method === 'HEAD';
+  // Include PUT so config/mode saves also survive a Render cold start or a
+  // transient network reset; all admin PUT endpoints are idempotent.
+  const retryable = method === 'GET' || method === 'HEAD' || method === 'PUT';
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     const controller = new AbortController();
@@ -215,6 +217,16 @@ export async function adminFetch<T>(
         const error: any = new Error(msg);
         error.status = res.status;
         error.code = payload?.code;
+        if (
+          retryable &&
+          attempt < MAX_RETRIES &&
+          [408, 502, 503, 504].includes(res.status) &&
+          payload?.code !== 'admin_token_not_configured' &&
+          payload?.code !== 'gateway_key_not_configured'
+        ) {
+          await sleep(1000 * (attempt + 1));
+          continue;
+        }
         throw error;
       }
 
