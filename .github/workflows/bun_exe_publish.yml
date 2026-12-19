@@ -34,6 +34,11 @@ jobs:
       # ── Shared dependencies (all platforms) ────────────────────────
       - name: Install Bun
         uses: oven-sh/setup-bun@v1
+        with:
+          # Pinned: newer Bun releases ship a much larger standalone runtime
+          # (1.5.0 roughly doubled the llm-gateway binary size). 1.3.14 matches
+          # the runtime used for the small 0.2.0 installers.
+          bun-version: "1.3.14"
 
       - name: Install Node.js
         if: matrix.build_type == 'desktop'
