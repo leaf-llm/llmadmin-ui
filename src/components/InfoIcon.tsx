@@ -17,7 +17,6 @@ export default function InfoIcon({ tip, className }: InfoIconProps) {
       role="img"
       aria-label={tip}
       data-tooltip={tip}
-      title={tip}
       tabIndex={0}
       onClick={(e) => {
         e.preventDefault();
