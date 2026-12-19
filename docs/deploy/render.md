@@ -118,6 +118,14 @@ immediately and a stored `settings.admin_token` overrides the `ADMIN_TOKEN`
 environment variable. You can also change `GATEWAY_API_KEY` in **Environment**;
 Render restarts the service, and API clients must switch to the new gateway key.
 
+> **File mode caveat:** a token saved from Settings is stored in the ephemeral
+> `/tmp/llmadmin/conf.json`, so it is lost on restart/redeploy and the
+> `ADMIN_TOKEN` environment variable applies again. Use PostgreSQL if you need a
+> persistent custom token, or rotate `ADMIN_TOKEN` in **Environment**.
+>
+> The listen port is assigned by Render through `PORT`; the Settings page port
+> option shows an override warning and cannot change Render's assigned port.
+
 ## Backups
 
 In file mode there is no database backup. Copy `/tmp/llmadmin/conf.json` from
