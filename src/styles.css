@@ -1441,15 +1441,24 @@ button.secondary {
 
 .settings-row__control > input {
   flex: 0 0 auto;
-  width: 220px;
-  height: 34px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 13px;
+  width: 180px;
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #111827;
+}
+
+.settings-row__control > input:focus {
+  outline: none;
+  border-color: rgba(37, 99, 235, 0.5);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
 }
 
 .settings-row__control > input.settings-port-input {
-  width: 100px;
+  width: 96px;
 }
 
 .settings-row__control > button {
