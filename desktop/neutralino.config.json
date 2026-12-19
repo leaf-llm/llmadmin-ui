@@ -1,6 +1,6 @@
 {
   "applicationId": "com.llm-admin.app",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "defaultMode": "window",
   "port": 0,
   "documentRoot": "/resources/",

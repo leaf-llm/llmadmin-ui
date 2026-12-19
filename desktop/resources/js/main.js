@@ -192,7 +192,8 @@ async function startBackend() {
   const ppidFlag = isWindows ? '' : ` --ppid=${window.NL_PID}`;
   // Plugin code is statically bundled into the binary, so the gateway can
   // run from any CWD. No `cd` needed. Port comes from the config file.
-  const cmd = `"${absPath}" --headless --quiet-log --config="${configPath}"${ppidFlag}`;
+  // `--desktop` disables admin-token auth for the trusted local desktop app.
+  const cmd = `"${absPath}" --desktop --headless --quiet-log --config="${configPath}"${ppidFlag}`;
   Neutralino.debug.log('Spawning: ' + cmd, 'INFO');
 
   const result = await Neutralino.os.spawnProcess(cmd);

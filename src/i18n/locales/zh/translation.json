@@ -180,7 +180,14 @@
     "adminTokenHelp": "用于保护管理后台，保存后立即生效并优先于环境变量 ADMIN_TOKEN；当前浏览器会话会自动同步新 token。",
     "serverPortHelp": "修改后需要重启网关生效，也可通过启动参数 --port 或环境变量 PORT 覆盖。",
     "adminTokenShow": "显示 admin_token",
-    "adminTokenHide": "隐藏 admin_token"
+    "adminTokenHide": "隐藏 admin_token",
+    "gatewayKeyTitle": "gateway_api_key",
+    "gatewayKeyPlaceholder": "输入新的 gateway_api_key",
+    "gatewayKeyHelp": "保护 /v1 数据接口；保存后立即生效并优先于环境变量 GATEWAY_API_KEY，客户端需要改用新 key。",
+    "gatewayKeyShow": "显示 gateway_api_key",
+    "gatewayKeyHide": "隐藏 gateway_api_key",
+    "gatewayKeyRequired": "请输入 gateway_api_key",
+    "settingsSaved": "设置已保存"
   },
   "plugins": {
     "configured": "已配置",

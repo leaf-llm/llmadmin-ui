@@ -310,6 +310,28 @@ export async function updateAdminTokenSetting(
   });
 }
 
+export type GatewayKeySettings = {
+  ok?: boolean;
+  configured: boolean;
+  source: 'config' | 'env' | 'none';
+  masked?: string;
+  token: string;
+  version?: string;
+};
+
+export async function getGatewayKeySettings(): Promise<GatewayKeySettings> {
+  return adminFetch<GatewayKeySettings>('/admin/gateway-key');
+}
+
+export async function updateGatewayKeySetting(
+  token: string
+): Promise<GatewayKeySettings> {
+  return adminFetch<GatewayKeySettings>('/admin/gateway-key', {
+    method: 'PUT',
+    body: JSON.stringify({ token }),
+  });
+}
+
 export type ServerPortOverride = {
   port: number;
   source: 'cli' | 'env';
