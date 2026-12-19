@@ -9,6 +9,8 @@ type TokenInfo = {
   masked?: string;
 };
 
+type GatewayKeyInfo = TokenInfo;
+
 type ServerInfo = adminClient.ServerSettings;
 
 export default function SettingsPage() {
@@ -20,6 +22,13 @@ export default function SettingsPage() {
   const [token, setToken] = useState('');
   const [initialToken, setInitialToken] = useState('');
   const [showToken, setShowToken] = useState(false);
+  const [gatewayKeyInfo, setGatewayKeyInfo] = useState<GatewayKeyInfo | null>(
+    null
+  );
+  const [gatewayKeyLoading, setGatewayKeyLoading] = useState(!desktopMode);
+  const [gatewayKey, setGatewayKey] = useState('');
+  const [initialGatewayKey, setInitialGatewayKey] = useState('');
+  const [showGatewayKey, setShowGatewayKey] = useState(false);
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(null);
   const [serverLoading, setServerLoading] = useState(true);
   const [portInput, setPortInput] = useState('');
@@ -51,6 +60,25 @@ export default function SettingsPage() {
           if (!cancelled) setTokenLoading(false);
         }
       })();
+
+      (async () => {
+        setGatewayKeyLoading(true);
+        try {
+          const res = await adminClient.getGatewayKeySettings();
+          if (cancelled) return;
+          setGatewayKeyInfo({
+            configured: res.configured,
+            source: res.source,
+            masked: res.masked,
+          });
+          setGatewayKey(res.token ?? '');
+          setInitialGatewayKey((res.token ?? '').trim());
+        } catch (e: any) {
+          if (!cancelled) setError(e?.message ?? String(e));
+        } finally {
+          if (!cancelled) setGatewayKeyLoading(false);
+        }
+      })();
     }
 
     (async () => {
@@ -75,9 +103,11 @@ export default function SettingsPage() {
 
   const tokenChanged =
     !tokenLoading && token.trim() !== initialToken;
+  const gatewayKeyChanged =
+    !gatewayKeyLoading && gatewayKey.trim() !== initialGatewayKey;
   const portChanged =
     !serverLoading && portInput.trim() !== initialPort;
-  const hasChanges = tokenChanged || portChanged;
+  const hasChanges = tokenChanged || gatewayKeyChanged || portChanged;
 
   const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +117,11 @@ export default function SettingsPage() {
     const nextToken = token.trim();
     if (tokenChanged && !nextToken) {
       setError(t('common.adminTokenRequired'));
+      return;
+    }
+    const nextGatewayKey = gatewayKey.trim();
+    if (gatewayKeyChanged && !nextGatewayKey) {
+      setError(t('common.gatewayKeyRequired'));
       return;
     }
     const nextPort = Number(portInput);
@@ -101,6 +136,7 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       let tokenSaved = false;
+      let gatewayKeySaved = false;
       let portSaved: number | null = null;
 
       if (tokenChanged) {
@@ -116,6 +152,18 @@ export default function SettingsPage() {
         tokenSaved = true;
       }
 
+      if (gatewayKeyChanged) {
+        const res = await adminClient.updateGatewayKeySetting(nextGatewayKey);
+        setGatewayKeyInfo({
+          configured: res.configured,
+          source: res.source,
+          masked: res.masked,
+        });
+        setGatewayKey(res.token ?? nextGatewayKey);
+        setInitialGatewayKey((res.token ?? nextGatewayKey).trim());
+        gatewayKeySaved = true;
+      }
+
       if (portChanged) {
         const res = await adminClient.updateServerPort(nextPort);
         setServerInfo(res);
@@ -126,8 +174,8 @@ export default function SettingsPage() {
 
       if (portSaved !== null) {
         setSuccess(t('common.serverPortSaved', { port: portSaved }));
-      } else if (tokenSaved) {
-        setSuccess(t('common.adminTokenSaved'));
+      } else if (tokenSaved || gatewayKeySaved) {
+        setSuccess(t('common.settingsSaved'));
       }
     } catch (e: any) {
       setError(e?.message ?? String(e));
@@ -217,6 +265,81 @@ export default function SettingsPage() {
         </div>
       ) : null}
 
+      {!desktopMode ? (
+        <div className="settings-item">
+          <div className="settings-row">
+            <label className="settings-row__label" htmlFor="gateway-key-input">
+              {t('common.gatewayKeyTitle')}
+            </label>
+            <div className="settings-row__control">
+              <div className="settings-input-wrap">
+                <input
+                  id="gateway-key-input"
+                  type={showGatewayKey ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={gatewayKey}
+                  onChange={(e) => setGatewayKey(e.target.value)}
+                  placeholder={t('common.gatewayKeyPlaceholder')}
+                  disabled={gatewayKeyLoading}
+                />
+                <button
+                  type="button"
+                  className="settings-eye"
+                  onClick={() => setShowGatewayKey((visible) => !visible)}
+                  aria-label={
+                    showGatewayKey
+                      ? t('common.gatewayKeyHide')
+                      : t('common.gatewayKeyShow')
+                  }
+                  title={
+                    showGatewayKey
+                      ? t('common.gatewayKeyHide')
+                      : t('common.gatewayKeyShow')
+                  }
+                  disabled={gatewayKeyLoading}
+                >
+                  {showGatewayKey ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="settings-help">{t('common.gatewayKeyHelp')}</div>
+        </div>
+      ) : null}
+
+      {!override ? (
       <div className="settings-item">
         <div className="settings-row">
           <label className="settings-row__label" htmlFor="server-port-input">
@@ -237,14 +360,8 @@ export default function SettingsPage() {
           </div>
         </div>
         <div className="settings-help">{t('common.serverPortHelp')}</div>
-        {override ? (
-          <div className="settings-row__message settings-row__message--warning">
-            {override.source === 'cli'
-              ? t('common.serverPortOverrideCli', { port: override.port })
-              : t('common.serverPortOverrideEnv', { port: override.port })}
-          </div>
-        ) : null}
       </div>
+      ) : null}
 
       {error ? (
         <div className="settings-row__message settings-row__message--error">
@@ -264,6 +381,7 @@ export default function SettingsPage() {
           disabled={
             saving ||
             tokenLoading ||
+            gatewayKeyLoading ||
             serverLoading ||
             !hasChanges
           }

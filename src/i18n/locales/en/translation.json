@@ -180,7 +180,14 @@
     "adminTokenHelp": "Protects the admin console. Changes take effect immediately, override ADMIN_TOKEN, and sync this browser session.",
     "serverPortHelp": "Restart the gateway to apply. Can be overridden by the --port flag or the PORT environment variable.",
     "adminTokenShow": "Show admin_token",
-    "adminTokenHide": "Hide admin_token"
+    "adminTokenHide": "Hide admin_token",
+    "gatewayKeyTitle": "gateway_api_key",
+    "gatewayKeyPlaceholder": "Enter a new gateway_api_key",
+    "gatewayKeyHelp": "Protects the /v1 data API. Changes take effect immediately and override the GATEWAY_API_KEY environment variable; clients must use the new key.",
+    "gatewayKeyShow": "Show gateway_api_key",
+    "gatewayKeyHide": "Hide gateway_api_key",
+    "gatewayKeyRequired": "Please enter a gateway_api_key",
+    "settingsSaved": "Settings saved"
   },
   "plugins": {
     "configured": "Configured",

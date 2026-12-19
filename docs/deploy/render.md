@@ -113,18 +113,20 @@ clients that only know one header style.
 
 ## Rotating tokens
 
-Change the admin token in the admin UI **Settings** page; it takes effect
-immediately and a stored `settings.admin_token` overrides the `ADMIN_TOKEN`
-environment variable. You can also change `GATEWAY_API_KEY` in **Environment**;
-Render restarts the service, and API clients must switch to the new gateway key.
+Change the admin token or gateway API key in the admin UI **Settings** page;
+changes take effect immediately and stored `settings.admin_token` /
+`settings.gateway_api_key` values override the `ADMIN_TOKEN` / `GATEWAY_API_KEY`
+environment variables. You can also change them in **Environment**; Render
+restarts the service, and API clients must switch to the new gateway key.
 
-> **File mode caveat:** a token saved from Settings is stored in the ephemeral
-> `/tmp/llmadmin/conf.json`, so it is lost on restart/redeploy and the
-> `ADMIN_TOKEN` environment variable applies again. Use PostgreSQL if you need a
-> persistent custom token, or rotate `ADMIN_TOKEN` in **Environment**.
+> **File mode caveat:** tokens saved from Settings are stored in the ephemeral
+> `/tmp/llmadmin/conf.json`, so they are lost on restart/redeploy and the
+> environment variables apply again. Use PostgreSQL if you need persistent
+> custom tokens, or rotate them in **Environment**.
 >
-> The listen port is assigned by Render through `PORT`; the Settings page port
-> option shows an override warning and cannot change Render's assigned port.
+> The listen port is assigned by Render through `PORT`; when an environment or
+> CLI port override is active the Settings page hides the port option and the
+> configured `server.port` does not override the platform-assigned port.
 
 ## Backups
 
