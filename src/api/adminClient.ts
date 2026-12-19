@@ -293,6 +293,7 @@ export type AdminTokenSettings = {
   configured: boolean;
   source: 'config' | 'env' | 'none';
   masked?: string;
+  token: string;
   version?: string;
 };
 

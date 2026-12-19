@@ -1404,7 +1404,9 @@ button.secondary {
 }
 
 .settings-card--compact {
+  margin: 0;
   padding: 2px 16px;
+  text-align: left;
 }
 
 .settings-item {
@@ -1471,6 +1473,16 @@ button.secondary {
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.5;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 0 14px;
+}
+
+.settings-actions > button {
+  min-width: 76px;
 }
 
 .settings-row__message--error {

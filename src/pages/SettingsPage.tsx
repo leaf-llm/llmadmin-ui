@@ -16,16 +16,15 @@ export default function SettingsPage() {
   const [tokenInfo, setTokenInfo] = useState<TokenInfo | null>(null);
   const [tokenLoading, setTokenLoading] = useState(true);
   const [token, setToken] = useState('');
-  const [savingToken, setSavingToken] = useState(false);
-  const [tokenError, setTokenError] = useState<string | null>(null);
-  const [tokenSuccess, setTokenSuccess] = useState<string | null>(null);
-
+  const [initialToken, setInitialToken] = useState('');
   const [serverInfo, setServerInfo] = useState<ServerInfo | null>(null);
   const [serverLoading, setServerLoading] = useState(true);
   const [portInput, setPortInput] = useState('');
-  const [savingPort, setSavingPort] = useState(false);
-  const [portError, setPortError] = useState<string | null>(null);
-  const [portSuccess, setPortSuccess] = useState<string | null>(null);
+  const [initialPort, setInitialPort] = useState('');
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,8 +39,10 @@ export default function SettingsPage() {
           source: res.source,
           masked: res.masked,
         });
+        setToken(res.token ?? '');
+        setInitialToken((res.token ?? '').trim());
       } catch (e: any) {
-        if (!cancelled) setTokenError(e?.message ?? String(e));
+        if (!cancelled) setError(e?.message ?? String(e));
       } finally {
         if (!cancelled) setTokenLoading(false);
       }
@@ -54,8 +55,9 @@ export default function SettingsPage() {
         if (cancelled) return;
         setServerInfo(res);
         setPortInput(String(res.port));
+        setInitialPort(String(res.port));
       } catch (e: any) {
-        if (!cancelled) setPortError(e?.message ?? String(e));
+        if (!cancelled) setError(e?.message ?? String(e));
       } finally {
         if (!cancelled) setServerLoading(false);
       }
@@ -66,148 +68,150 @@ export default function SettingsPage() {
     };
   }, []);
 
-  const handleTokenSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const nextToken = token.trim();
-    if (!nextToken) {
-      setTokenError(t('common.adminTokenRequired'));
-      return;
-    }
-    setSavingToken(true);
-    setTokenError(null);
-    setTokenSuccess(null);
-    try {
-      const res = await adminClient.updateAdminTokenSetting(nextToken);
-      adminClient.setAdminToken(nextToken);
-      setTokenInfo({
-        configured: res.configured,
-        source: res.source,
-        masked: res.masked,
-      });
-      setToken('');
-      setTokenSuccess(t('common.adminTokenSaved'));
-    } catch (e: any) {
-      setTokenError(e?.message ?? String(e));
-    } finally {
-      setSavingToken(false);
-    }
-  };
+  const tokenChanged =
+    !tokenLoading && token.trim() !== initialToken;
+  const portChanged =
+    !serverLoading && portInput.trim() !== initialPort;
+  const hasChanges = tokenChanged || portChanged;
 
-  const handlePortSubmit = async (e: React.FormEvent) => {
+  const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
-    const port = Number(portInput);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      setPortError(t('common.serverPortInvalid'));
+    setError(null);
+    setSuccess(null);
+
+    const nextToken = token.trim();
+    if (tokenChanged && !nextToken) {
+      setError(t('common.adminTokenRequired'));
       return;
     }
-    setSavingPort(true);
-    setPortError(null);
-    setPortSuccess(null);
+    const nextPort = Number(portInput);
+    if (
+      portChanged &&
+      (!Number.isInteger(nextPort) || nextPort < 1 || nextPort > 65535)
+    ) {
+      setError(t('common.serverPortInvalid'));
+      return;
+    }
+
+    setSaving(true);
     try {
-      const res = await adminClient.updateServerPort(port);
-      setServerInfo(res);
-      setPortInput(String(res.port));
-      setPortSuccess(t('common.serverPortSaved', { port: res.port }));
+      let tokenSaved = false;
+      let portSaved: number | null = null;
+
+      if (tokenChanged) {
+        const res = await adminClient.updateAdminTokenSetting(nextToken);
+        adminClient.setAdminToken(nextToken);
+        setTokenInfo({
+          configured: res.configured,
+          source: res.source,
+          masked: res.masked,
+        });
+        setToken(res.token ?? nextToken);
+        setInitialToken((res.token ?? nextToken).trim());
+        tokenSaved = true;
+      }
+
+      if (portChanged) {
+        const res = await adminClient.updateServerPort(nextPort);
+        setServerInfo(res);
+        setPortInput(String(res.port));
+        setInitialPort(String(res.port));
+        portSaved = res.port;
+      }
+
+      if (portSaved !== null) {
+        setSuccess(t('common.serverPortSaved', { port: portSaved }));
+      } else if (tokenSaved) {
+        setSuccess(t('common.adminTokenSaved'));
+      }
     } catch (e: any) {
-      setPortError(e?.message ?? String(e));
+      setError(e?.message ?? String(e));
     } finally {
-      setSavingPort(false);
+      setSaving(false);
     }
   };
 
   const override = serverInfo?.override;
-  const tokenPlaceholder = tokenInfo?.configured
-    ? t('common.adminTokenConfiguredPlaceholder', {
-        masked: tokenInfo.masked ?? '••••',
-      })
-    : t('common.adminTokenPlaceholder');
 
   return (
-    <div className="settings-page">
-      <div className="settings-card settings-card--compact">
-        <div className="settings-item">
-          <form className="settings-row" onSubmit={handleTokenSubmit}>
-            <label className="settings-row__label" htmlFor="admin-token-input">
-              {t('common.adminTokenTitle')}
-            </label>
-            <div className="settings-row__control">
-              <input
-                id="admin-token-input"
-                type="password"
-                autoComplete="new-password"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-                placeholder={tokenPlaceholder}
-                disabled={tokenLoading}
-              />
-              <button
-                className="primary"
-                type="submit"
-                disabled={tokenLoading || savingToken || !token.trim()}
-              >
-                {savingToken ? t('common.saving') : t('common.save')}
-              </button>
-            </div>
-          </form>
-          <div className="settings-help">{t('common.adminTokenHelp')}</div>
-          {tokenError ? (
-            <div className="settings-row__message settings-row__message--error">
-              {tokenError}
-            </div>
-          ) : null}
-          {tokenSuccess ? (
-            <div className="settings-row__message settings-row__message--success">
-              {tokenSuccess}
-            </div>
-          ) : null}
+    <form
+      className="settings-page settings-card settings-card--compact"
+      onSubmit={handleSaveAll}
+    >
+      <div className="settings-item">
+        <div className="settings-row">
+          <label className="settings-row__label" htmlFor="admin-token-input">
+            {t('common.adminTokenTitle')}
+          </label>
+          <div className="settings-row__control">
+            <input
+              id="admin-token-input"
+              type="password"
+              autoComplete="new-password"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              placeholder={t('common.adminTokenPlaceholder')}
+              disabled={tokenLoading}
+            />
+          </div>
         </div>
-
-        <div className="settings-item">
-          <form className="settings-row" onSubmit={handlePortSubmit}>
-            <label className="settings-row__label" htmlFor="server-port-input">
-              {t('common.serverPortTitle')}
-            </label>
-            <div className="settings-row__control">
-              <input
-                id="server-port-input"
-                type="number"
-                min={1}
-                max={65535}
-                value={portInput}
-                onChange={(e) => setPortInput(e.target.value)}
-                placeholder={t('common.serverPortPlaceholder')}
-                className="settings-port-input"
-                disabled={serverLoading}
-              />
-              <button
-                className="primary"
-                type="submit"
-                disabled={serverLoading || savingPort || !portInput.trim()}
-              >
-                {savingPort ? t('common.saving') : t('common.save')}
-              </button>
-            </div>
-          </form>
-          <div className="settings-help">{t('common.serverPortHelp')}</div>
-          {override ? (
-            <div className="settings-row__message settings-row__message--warning">
-              {override.source === 'cli'
-                ? t('common.serverPortOverrideCli', { port: override.port })
-                : t('common.serverPortOverrideEnv', { port: override.port })}
-            </div>
-          ) : null}
-          {portError ? (
-            <div className="settings-row__message settings-row__message--error">
-              {portError}
-            </div>
-          ) : null}
-          {portSuccess ? (
-            <div className="settings-row__message settings-row__message--success">
-              {portSuccess}
-            </div>
-          ) : null}
-        </div>
+        <div className="settings-help">{t('common.adminTokenHelp')}</div>
       </div>
-    </div>
+
+      <div className="settings-item">
+        <div className="settings-row">
+          <label className="settings-row__label" htmlFor="server-port-input">
+            {t('common.serverPortTitle')}
+          </label>
+          <div className="settings-row__control">
+            <input
+              id="server-port-input"
+              type="number"
+              min={1}
+              max={65535}
+              value={portInput}
+              onChange={(e) => setPortInput(e.target.value)}
+              placeholder={t('common.serverPortPlaceholder')}
+              className="settings-port-input"
+              disabled={serverLoading}
+            />
+          </div>
+        </div>
+        <div className="settings-help">{t('common.serverPortHelp')}</div>
+        {override ? (
+          <div className="settings-row__message settings-row__message--warning">
+            {override.source === 'cli'
+              ? t('common.serverPortOverrideCli', { port: override.port })
+              : t('common.serverPortOverrideEnv', { port: override.port })}
+          </div>
+        ) : null}
+      </div>
+
+      {error ? (
+        <div className="settings-row__message settings-row__message--error">
+          {error}
+        </div>
+      ) : null}
+      {success ? (
+        <div className="settings-row__message settings-row__message--success">
+          {success}
+        </div>
+      ) : null}
+
+      <div className="settings-actions">
+        <button
+          className="primary"
+          type="submit"
+          disabled={
+            saving ||
+            tokenLoading ||
+            serverLoading ||
+            !hasChanges
+          }
+        >
+          {saving ? t('common.saving') : t('common.save')}
+        </button>
+      </div>
+    </form>
   );
 }
