@@ -1,19 +1,19 @@
-export type ModelCategory = 'text' | 'image' | 'video' | 'audio' | 'mcp';
+export type ModelCategory = 'text';
 
-export const MODEL_CATEGORIES: ModelCategory[] = [
-  'text',
-  'image',
-  'video',
-  'audio',
-  'mcp',
-];
+export const TEXT_PLAN_IDS = ['1', '2', '3'] as const;
 
-export const VISIBLE_CATEGORIES: ModelCategory[] = ['text', 'image'];
+export type TextPlanId = (typeof TEXT_PLAN_IDS)[number];
+
+export const TEXT_PLAN_LABEL_KEYS: Record<TextPlanId, string> = {
+  '1': 'routingPlan1',
+  '2': 'routingPlan2',
+  '3': 'routingPlan3',
+};
+
+export const MODEL_CATEGORIES: ModelCategory[] = ['text'];
+
+export const VISIBLE_CATEGORIES: ModelCategory[] = ['text'];
 
 export const CATEGORY_LABELS: Record<ModelCategory, string> = {
   text: '文本',
-  image: '图像',
-  video: '视频',
-  audio: '音频',
-  mcp: 'MCP',
 };

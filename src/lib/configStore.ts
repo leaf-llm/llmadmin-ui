@@ -4,6 +4,7 @@ import {
   joinPath,
 } from './neutralinoHomeDir';
 import * as adminClient from '../api/adminClient';
+import { TEXT_PLAN_IDS, type TextPlanId } from '../types/models';
 
 export type ProviderId = string;
 
@@ -21,15 +22,9 @@ export const SUPPORTED_PROVIDERS: ProviderId[] = [
   'anthropic-compatible',
 ];
 
-export type ModelCategory = 'text' | 'image' | 'video' | 'audio' | 'mcp';
+export type ModelCategory = 'text';
 
-export const MODEL_CATEGORIES: ModelCategory[] = [
-  'text',
-  'image',
-  'video',
-  'audio',
-  'mcp',
-];
+export const MODEL_CATEGORIES: ModelCategory[] = ['text'];
 
 export type RoutingEntry = {
   provider: ProviderId;
@@ -73,7 +68,6 @@ export type SmartRoutingConfig = {
     injectPlan?: boolean;
     lazyPlan?: boolean;
     maxPlanTokens?: number;
-    maxDesignCallsPerSession?: number;
     maxDesignCallsPerRequest?: number;
     escalateAfterFailures?: number;
     failurePatterns?: string[];
@@ -99,9 +93,15 @@ export type CategoryConfig = {
   smartRouting?: SmartRoutingConfig;
 };
 
+export type TextCategoryConfig = CategoryConfig & {
+  activePlan: TextPlanId;
+  plans: Record<TextPlanId, CategoryConfig>;
+};
+
 export type UiConfigFile = {
   providers: Record<ProviderId, ProviderConfig[]>;
-} & Record<ModelCategory, CategoryConfig>;
+  text: TextCategoryConfig;
+};
 
 function getNeutralino(): any {
   return typeof window !== 'undefined' ? (window as any).Neutralino : null;
@@ -162,14 +162,136 @@ function createEmptyCategoryConfig(): CategoryConfig {
   };
 }
 
+function normalizeCategoryConfig(value: any): CategoryConfig {
+  const category: CategoryConfig = {
+    ...createEmptyCategoryConfig(),
+    routing: Array.isArray(value?.routing) ? value.routing : [],
+    userConfig:
+      value?.userConfig && typeof value.userConfig === 'object'
+        ? value.userConfig
+        : null,
+  };
+  if (
+    value?.smartRouting &&
+    typeof value.smartRouting === 'object' &&
+    !Array.isArray(value.smartRouting)
+  ) {
+    category.smartRouting = value.smartRouting;
+  }
+  return category;
+}
+
+function toPlanId(value: unknown): TextPlanId {
+  return typeof value === 'string' &&
+    (TEXT_PLAN_IDS as readonly string[]).includes(value)
+    ? (value as TextPlanId)
+    : '1';
+}
+
+function normalizeTextPlans(value: any): {
+  activePlan: TextPlanId;
+  plans: Record<TextPlanId, CategoryConfig>;
+} {
+  const source =
+    value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const rawPlans =
+    source.plans &&
+    typeof source.plans === 'object' &&
+    !Array.isArray(source.plans)
+      ? source.plans
+      : null;
+  const plans = {} as Record<TextPlanId, CategoryConfig>;
+  for (const id of TEXT_PLAN_IDS) {
+    if (rawPlans && Object.prototype.hasOwnProperty.call(rawPlans, id)) {
+      plans[id] = normalizeCategoryConfig(rawPlans[id]);
+    } else if (!rawPlans && id === '1') {
+      plans[id] = normalizeCategoryConfig(source);
+    } else {
+      plans[id] = createEmptyCategoryConfig();
+    }
+  }
+  return { activePlan: toPlanId(source.activePlan), plans };
+}
+
+function buildTextCategoryConfig(value: any): TextCategoryConfig {
+  const { activePlan, plans } = normalizeTextPlans(value);
+  return {
+    ...plans[activePlan],
+    activePlan,
+    plans,
+  };
+}
+
+function prepareUiConfigForSave(raw: any): UiConfigFile {
+  const providers =
+    raw?.providers && typeof raw.providers === 'object' ? raw.providers : {};
+  const rawText =
+    raw?.text && typeof raw.text === 'object' && !Array.isArray(raw.text)
+      ? raw.text
+      : {};
+  const hasPlans =
+    rawText.plans &&
+    typeof rawText.plans === 'object' &&
+    !Array.isArray(rawText.plans);
+  const activePlan = toPlanId(rawText.activePlan);
+  const plans = {} as Record<TextPlanId, CategoryConfig>;
+  for (const id of TEXT_PLAN_IDS) {
+    plans[id] = normalizeCategoryConfig(
+      hasPlans ? rawText.plans[id] : id === activePlan ? rawText : null
+    );
+  }
+  const current = plans[activePlan];
+  const synced: CategoryConfig = { ...current };
+  if (!hasPlans || Object.prototype.hasOwnProperty.call(rawText, 'routing')) {
+    synced.routing = Array.isArray(rawText.routing) ? rawText.routing : [];
+  }
+  if (
+    !hasPlans ||
+    Object.prototype.hasOwnProperty.call(rawText, 'userConfig')
+  ) {
+    synced.userConfig =
+      rawText.userConfig &&
+      typeof rawText.userConfig === 'object' &&
+      !Array.isArray(rawText.userConfig)
+        ? rawText.userConfig
+        : null;
+  }
+  if (Object.prototype.hasOwnProperty.call(rawText, 'smartRouting')) {
+    if (
+      rawText.smartRouting &&
+      typeof rawText.smartRouting === 'object' &&
+      !Array.isArray(rawText.smartRouting)
+    ) {
+      synced.smartRouting = rawText.smartRouting;
+    } else {
+      delete synced.smartRouting;
+    }
+  }
+  plans[activePlan] = synced;
+  return {
+    providers,
+    text: {
+      ...synced,
+      activePlan,
+      plans,
+    },
+  };
+}
+
+function normalizeGatewayConfig(raw: any): UiConfigFile {
+  return {
+    providers:
+      raw?.providers && typeof raw.providers === 'object'
+        ? raw.providers
+        : {},
+    text: buildTextCategoryConfig(raw?.text),
+  };
+}
+
 export function createEmptyUiConfig(): UiConfigFile {
   return {
     providers: {},
-    text: createEmptyCategoryConfig(),
-    image: createEmptyCategoryConfig(),
-    video: createEmptyCategoryConfig(),
-    audio: createEmptyCategoryConfig(),
-    mcp: createEmptyCategoryConfig(),
+    text: buildTextCategoryConfig(null),
   };
 }
 
@@ -248,18 +370,24 @@ async function shellFileExists(path: string): Promise<boolean> {
 
 const DEFAULT_UNIFIED_CONFIG = JSON.stringify({
   settings: { plugins_enabled: ['default'], credentials: {}, cache: false, integrations: [] },
-  gateway: { providers: {}, text: { routing: [], userConfig: null }, image: { routing: [], userConfig: null }, video: { routing: [], userConfig: null }, audio: { routing: [], userConfig: null }, mcp: { routing: [], userConfig: null } },
+  gateway: {
+    providers: {},
+    text: {
+      activePlan: '1',
+      plans: {
+        '1': { routing: [], userConfig: null },
+        '2': { routing: [], userConfig: null },
+        '3': { routing: [], userConfig: null },
+      },
+    },
+  },
   server: { port: 8700, headless: false },
 }, null, 2);
 
 function createUiDefaultConfig(): UiConfigFile {
   return {
     providers: {},
-    text: createEmptyCategoryConfig(),
-    image: createEmptyCategoryConfig(),
-    video: createEmptyCategoryConfig(),
-    audio: createEmptyCategoryConfig(),
-    mcp: createEmptyCategoryConfig(),
+    text: buildTextCategoryConfig(null),
   };
 }
 
@@ -285,7 +413,7 @@ export async function loadUiConfig(): Promise<UiConfigFile> {
     try {
       const res = await adminClient.getConfig();
       const cfg = res?.config
-        ? { ...defaultConfig, ...(res.config as Partial<UiConfigFile>) }
+        ? normalizeGatewayConfig(res.config)
         : defaultConfig;
       setInMemoryConfig(cfg);
       return cfg;
@@ -333,7 +461,7 @@ export async function loadUiConfig(): Promise<UiConfigFile> {
 
     const parsed = JSON.parse(text);
     const cfg = parsed?.gateway
-      ? { ...defaultConfig, ...parsed.gateway }
+      ? normalizeGatewayConfig(parsed.gateway)
       : defaultConfig;
     setInMemoryConfig(cfg);
     return cfg;
@@ -344,6 +472,10 @@ export async function loadUiConfig(): Promise<UiConfigFile> {
 }
 
 export async function saveUiConfig(config: UiConfigFile): Promise<void> {
+  const prepared = prepareUiConfigForSave(config);
+  config.providers = prepared.providers;
+  config.text = prepared.text;
+
   if (!isDesktopMode()) {
     // Optimistic update: apply locally first, then POST. On failure, restore
     // the previous cache and rethrow so callers can surface the error.
@@ -405,51 +537,26 @@ export async function saveUiConfig(config: UiConfigFile): Promise<void> {
   }
 }
 
-/**
- * Load the complete unified document (settings + gateway + server). Web mode
- * uses the admin API; desktop reads the same conf.json file the gateway uses.
- */
-export async function loadUnifiedConfig(): Promise<Record<string, unknown>> {
-  if (!isDesktopMode()) {
-    return adminClient.getUnifiedConfig();
-  }
-
-  const Neutralino = getNeutralino();
-  if (!Neutralino?.filesystem?.readFile) {
-    return { gateway: await loadUiConfig() };
-  }
-
-  try {
-    const configPath = await getConfigPathAsync();
-    const text = await shellReadFile(configPath);
-    return JSON.parse(text);
-  } catch {
-    return { gateway: await loadUiConfig() };
-  }
+export async function getActiveTextPlan(): Promise<TextPlanId> {
+  const config = await loadUiConfig();
+  return config.text.activePlan;
 }
 
-/**
- * Persist a complete unified document. Used by the Settings raw editor and
- * imports; provider pages keep using saveUiConfig (gateway only).
- */
-export async function saveUnifiedConfig(
-  unified: Record<string, unknown>
-): Promise<void> {
-  if (!isDesktopMode()) {
-    await adminClient.saveUnifiedConfig(unified);
-    return;
+export async function setActiveTextPlan(planId: TextPlanId): Promise<void> {
+  if (!(TEXT_PLAN_IDS as readonly string[]).includes(planId)) {
+    throw new Error(`Invalid routing plan: ${planId}`);
   }
-
-  const Neutralino = getNeutralino();
-  if (!Neutralino?.filesystem?.writeFile) {
-    throw new Error('Neutralino filesystem API not available');
+  const config = await loadUiConfig();
+  config.text.activePlan = planId;
+  const plan = config.text.plans[planId] ?? createEmptyCategoryConfig();
+  config.text.routing = plan.routing ?? [];
+  config.text.userConfig = plan.userConfig ?? null;
+  if (plan.smartRouting !== undefined) {
+    config.text.smartRouting = plan.smartRouting;
+  } else {
+    delete config.text.smartRouting;
   }
-
-  const configPath = await getConfigPathAsync();
-  await shellWriteFile(configPath, JSON.stringify(unified, null, 2));
-  if (unified.gateway) {
-    setInMemoryConfig(unified.gateway as UiConfigFile);
-  }
+  await saveUiConfig(config);
 }
 
 export async function loadUserConfig(
@@ -472,7 +579,7 @@ export async function saveSmartRouting(
   smartRouting: SmartRoutingConfig
 ): Promise<void> {
   const config = await loadUiConfig();
-  const existing = config[category] ?? createEmptyCategoryConfig();
+  const existing = config[category] ?? buildTextCategoryConfig(null);
   config[category] = {
     ...existing,
     routing: existing.routing ?? [],
@@ -717,7 +824,7 @@ export async function upsertProvider(
 
   const config = await loadUiConfig();
   if (!config[category]) {
-    config[category] = createEmptyCategoryConfig();
+    config[category] = buildTextCategoryConfig(null);
   }
   if (!config.providers) {
     config.providers = {};

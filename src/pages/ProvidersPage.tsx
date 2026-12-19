@@ -32,11 +32,17 @@ import {
   listProviderSummaries,
   getSmartRouting,
   saveSmartRouting,
+  getActiveTextPlan,
+  setActiveTextPlan,
 } from '../lib/configStore';
 import { testProviderConnectivity, getProviderModels } from '../api/adminClient';
 import CategoryTabs from '../components/CategoryTabs';
 import TopNotification from '../components/TopNotification';
-import { ModelCategory } from '../types/models';
+import {
+  ModelCategory,
+  TEXT_PLAN_LABEL_KEYS,
+  type TextPlanId,
+} from '../types/models';
 import {
   MODEL_CATEGORY_MAP,
   getModelsByProvider,
@@ -75,8 +81,11 @@ export default function ProvidersPage({
   const [expandedProviders, setExpandedProviders] = useState<Set<string>>(
     new Set()
   );
-  const [activeCategory, setActiveCategory] = useState<ModelCategory>('text');
+  const activeCategory: ModelCategory = 'text';
+  const [activePlan, setActivePlan] = useState<TextPlanId>('1');
+  const [reloadVersion, setReloadVersion] = useState(0);
   const [routingMode, setRoutingMode] = useState<'custom' | 'smart'>('smart');
+  const [smartActive, setSmartActive] = useState(false);
   const [configInfo, setConfigInfo] = useState<
     Map<string, { remark?: string; apiKeyMasked?: string; baseUrl?: string }>
   >(new Map());
@@ -123,14 +132,18 @@ export default function ProvidersPage({
       setLoading(true);
       setError(null);
       try {
-        const [providersRes, routingRes] = await Promise.all([
+        const [providersRes, routingRes, planId, smart] = await Promise.all([
           listProviderSummaries(activeCategory),
           listRouting(activeCategory),
+          getActiveTextPlan(),
+          getSmartRouting('text'),
         ]);
         if (cancelled) return;
+        setActivePlan(planId);
         setProviders(providersRes.providers);
         setRouting(routingRes.routing);
-        setRoutingMode(activeCategory === 'text' ? 'smart' : 'custom');
+        setRoutingMode(smart?.enabled === false ? 'custom' : 'smart');
+        setSmartActive(smart?.enabled === true);
         setAddModelDrafts({
           primary: emptyAddRoutingDraft(),
           secondary: emptyAddRoutingDraft(),
@@ -172,7 +185,7 @@ export default function ProvidersPage({
     return () => {
       cancelled = true;
     };
-  }, [activeCategory]);
+  }, [activeCategory, reloadVersion]);
 
   const canSave = useMemo(() => {
     if (!savingProvider) return true;
@@ -356,16 +369,30 @@ export default function ProvidersPage({
     }
   };
 
+  const handlePlanChange = async (plan: TextPlanId) => {
+    if (plan === activePlan) return;
+    setError(null);
+    try {
+      await setActiveTextPlan(plan);
+      setActivePlan(plan);
+      setReloadVersion((version) => version + 1);
+    } catch (e: any) {
+      setError(e?.message ?? String(e));
+    }
+  };
+
   const handleRoutingModeChange = async (mode: 'custom' | 'smart') => {
     if (mode === routingMode) return;
     setError(null);
     try {
       const smart = await getSmartRouting('text');
       if (mode === 'custom') {
-        if (smart?.enabled) {
-          await saveSmartRouting('text', { ...smart, enabled: false });
-        }
+        await saveSmartRouting('text', {
+          ...(smart ?? {}),
+          enabled: false,
+        });
         setRoutingMode('custom');
+        setSmartActive(false);
         return;
       }
 
@@ -390,8 +417,10 @@ export default function ProvidersPage({
           defaultMode: 'smart',
         });
         setRoutingMode('smart');
+        setSmartActive(true);
       } else {
         setRoutingMode('smart');
+        setSmartActive(false);
       }
     } catch (e: any) {
       setError(e?.message ?? String(e));
@@ -615,6 +644,33 @@ export default function ProvidersPage({
     );
   };
 
+  const activeProviders = providers.filter((p) => p.status === 'connected');
+  const routedProviderModels = new Map<string, string[]>();
+  for (const entry of routing) {
+    const key = `${entry.provider}:${entry.configId}`;
+    const existing = routedProviderModels.get(key) ?? [];
+    existing.push(entry.model);
+    routedProviderModels.set(key, existing);
+  }
+  const activePlanLabel = t(
+    `common.${TEXT_PLAN_LABEL_KEYS[activePlan]}`
+  );
+  const routingModeSummary =
+    routingMode === 'smart'
+      ? t('common.routingPlanSmartMode', {
+          status: smartActive
+            ? t('common.smartRoutingStatusActive')
+            : t('common.smartRoutingStatusInactive'),
+        })
+      : t('common.routingPlanCustomMode', {
+          detail:
+            routing.length > 0
+              ? t('common.routingPlanRouteCount', {
+                  count: routing.length,
+                })
+              : t('common.routingPlanNoRoutes'),
+        });
+
   return (
     <div>
       {notification && (
@@ -626,11 +682,32 @@ export default function ProvidersPage({
       )}
       <div className="category-content-wrapper">
         <CategoryTabs
-          activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
+          activePlan={activePlan}
+          onPlanChange={handlePlanChange}
         />
 
         <div className="category-content">
+          <div className="routing-plan-toolbar">
+            <div className="routing-plan-toolbar__mode">
+              <span className="routing-plan-toolbar__label">
+                {t('common.routingModeLabel')}
+              </span>
+              <RoutingModeSwitch
+                mode={routingMode}
+                onChange={handleRoutingModeChange}
+              />
+            </div>
+            <div
+              className={`routing-plan-status${
+                routingMode === 'smart' && smartActive ? ' is-active' : ''
+              }`}
+            >
+              {t('common.routingPlanCurrent', {
+                plan: activePlanLabel,
+                mode: routingModeSummary,
+              })}
+            </div>
+          </div>
           {error ? <div className="error">{error}</div> : null}
           {loading ? <div className="muted">{t('common.loading')}</div> : null}
 
@@ -639,30 +716,10 @@ export default function ProvidersPage({
           ) : null}
 
           {(() => {
-            const activeProviders = providers.filter(
-              (p) => p.status === 'connected'
-            );
-            const routedProviderModels = new Map<string, string[]>();
-            for (const entry of routing) {
-              const key = `${entry.provider}:${entry.configId}`;
-              const existing = routedProviderModels.get(key) ?? [];
-              existing.push(entry.model);
-              routedProviderModels.set(key, existing);
-            }
             return (
               <>
-                {routingMode === 'custom' || activeCategory !== 'text' ? (
+                {routingMode === 'custom' ? (
                 <div className="routing-section">
-                  {activeCategory === 'text' ? (
-                    <RoutingModeSwitch
-                      mode={routingMode}
-                      onChange={handleRoutingModeChange}
-                    />
-                  ) : (
-                    <h2 className="section-title">
-                      {t('common.customRouting')}
-                    </h2>
-                  )}
                   {routing.length === 0 && activeProviders.length === 0 ? (
                     <div className="notice">
                       {t('common.noRoutingConfigured')}
@@ -770,14 +827,22 @@ export default function ProvidersPage({
                 </div>
                 ) : (
                   <SmartRoutingCard
+                    key={activePlan}
                     providers={providers}
-                    routingMode={routingMode}
-                    onRoutingModeChange={handleRoutingModeChange}
                     onNotify={setNotification}
+                    onSaved={(config) =>
+                      setSmartActive(config.enabled === true)
+                    }
                   />
                 )}
+              </>
+            );
+          })()}
+        </div>
+      </div>
 
-                <div className="providers-section" style={{ marginTop: 16 }}>
+      <div className="category-content-wrapper providers-card">
+        <div className="providers-section providers-section--card">
                   <div className="section-title-row">
                     <h2 className="section-title">
                       {t('common.activeProviders')}
@@ -836,11 +901,7 @@ export default function ProvidersPage({
                     </div>
                   )}
                 </div>
-              </>
-            );
-          })()}
         </div>
-      </div>
 
     </div>
   );

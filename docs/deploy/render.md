@@ -7,8 +7,8 @@ template.
 > **Data is ephemeral.** Config is written to `/tmp/llmadmin/conf.json` inside
 > the container. Render restarts, redeploys, and free-plan sleep/wake cycles can
 > recreate the container, so providers and routes configured in the admin UI may
-> be lost. Export the config from **Settings → Export** if you need a backup, or
-> switch to PostgreSQL/Neon (below) for persistence.
+> be lost. Back up `/tmp/llmadmin/conf.json` from the container if you need a
+> copy, or switch to PostgreSQL/Neon (below) for persistence.
 
 ## One-click deploy
 
@@ -21,7 +21,8 @@ template.
    - `ADMIN_TOKEN` — used to sign in to the admin UI.
    - `GATEWAY_API_KEY` — used by API clients.
 5. Open `https://<service>.onrender.com/public/admin/`, paste `ADMIN_TOKEN`,
-   then add a provider and a routing entry.
+   then add a provider and a routing entry. You can change the admin token
+   later on the Settings page (`settings.admin_token`).
 
 The root URL redirects to the admin UI, so `https://<service>.onrender.com/`
 also works.
@@ -112,15 +113,14 @@ clients that only know one header style.
 
 ## Rotating tokens
 
-Change `ADMIN_TOKEN` or `GATEWAY_API_KEY` in **Environment**; Render restarts
-the service. The admin UI returns to the login screen on the next 401, and API
-clients must switch to the new gateway key.
+Change the admin token in the admin UI **Settings** page; it takes effect
+immediately and a stored `settings.admin_token` overrides the `ADMIN_TOKEN`
+environment variable. You can also change `GATEWAY_API_KEY` in **Environment**;
+Render restarts the service, and API clients must switch to the new gateway key.
 
 ## Backups
 
-In file mode there is no database backup. Use **Settings → Export** in the
-admin UI before restarting/redeploying; the exported file contains provider
-keys, so store it like a secret. Import it again after a cold start.
-
-If you switch to PostgreSQL, use the provider's backups or `pg_dump` against the
-external connection string.
+In file mode there is no database backup. Copy `/tmp/llmadmin/conf.json` from
+the container before restarting/redeploying; it contains provider keys and the
+admin token, so store it like a secret. If you switch to PostgreSQL, use the
+provider's backups or `pg_dump` against the external connection string.

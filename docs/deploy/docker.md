@@ -13,7 +13,8 @@ docker compose up --build
 ```
 
 Open <http://localhost:8700/public/admin/> and sign in with `ADMIN_TOKEN`
-(default `dev-admin-token` in `docker-compose.yml`).
+(default `dev-admin-token` in `docker-compose.yml`). You can change the admin
+token later on the Settings page.
 
 The compose file uses file mode with no mounted volume:
 

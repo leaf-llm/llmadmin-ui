@@ -7,11 +7,6 @@ export const MODEL_CATEGORY_MAP: Record<string, ModelCategory> = {
   'gpt-4-turbo': 'text',
   'gpt-4': 'text',
   'gpt-3.5-turbo': 'text',
-  'dall-e-3': 'image',
-  'dall-e-2': 'image',
-  'tts-1': 'audio',
-  'tts-1-hd': 'audio',
-  'whisper-1': 'audio',
   // Anthropic
   'claude-3-5-sonnet': 'text',
   'claude-3-5-haiku': 'text',
@@ -29,23 +24,14 @@ export const MODEL_CATEGORY_MAP: Record<string, ModelCategory> = {
   'gemini-2.5-pro': 'text',
   'gemini-pro': 'text',
   'gemini-pro-vision': 'text',
-  'imagen-3': 'image',
-  'imagen-2': 'image',
-  'imagen-3-generate': 'image',
-  'veo-2': 'video',
-  veo: 'video',
-  'chirp-3-5': 'audio',
-  'chirp-3': 'audio',
   // Azure OpenAI
   'gpt-4o-azure': 'text',
   'gpt-4-azure': 'text',
-  'dall-e-3-azure': 'image',
   // Mistral
   'mistral-large': 'text',
   'mistral-small': 'text',
   'mistral-medium': 'text',
   'mistral-7b': 'text',
-  'pixtral-12b': 'image',
   // Cohere
   'command-r-plus': 'text',
   'command-r': 'text',
@@ -53,14 +39,6 @@ export const MODEL_CATEGORY_MAP: Record<string, ModelCategory> = {
   // AI21
   'jurassic-2-ultra': 'text',
   'jurassic-2-mid': 'text',
-  // Stability AI
-  'stable-diffusion-xl': 'image',
-  'stable-diffusion-3': 'image',
-  'stable-audio': 'audio',
-  // Midjourney
-  midjourney: 'image',
-  // Runway
-  'runway-gen-3': 'video',
   // Replicate
   'llama-3-70b': 'text',
   'llama-3-8b': 'text',
@@ -74,9 +52,7 @@ export const MODEL_CATEGORY_MAP: Record<string, ModelCategory> = {
   'qwen-2-7b': 'text',
   'qwen-2-vl-72b': 'text',
   'qwen-2-vl-7b': 'text',
-  'qwen-audio': 'audio',
   'qwen-vl': 'text',
-  'wanx-2-1': 'image',
   // Moonshot (Kimi)
   'moonshot-v1-8k': 'text',
   'moonshot-v1-32k': 'text',
@@ -84,8 +60,6 @@ export const MODEL_CATEGORY_MAP: Record<string, ModelCategory> = {
   // Minimax
   'minimax-01': 'text',
   'minimax-ablate': 'text',
-  'minimax-video': 'video',
-  'minimax-t2v': 'video',
   // Doubao (豆包)
   'doubao-pro-32k': 'text',
   'doubao-pro-128k': 'text',
@@ -106,31 +80,22 @@ export const MODEL_CATEGORY_MAP: Record<string, ModelCategory> = {
 };
 
 export function getModelsByCategory(category: ModelCategory): string[] {
-  const baseModels = Object.entries(MODEL_CATEGORY_MAP)
+  return Object.entries(MODEL_CATEGORY_MAP)
     .filter(([, cat]) => cat === category)
     .map(([model]) => model);
-
-  if (category === 'image') {
-    const seedreamModels = Object.keys(MODEL_CATEGORY_MAP).filter((m) =>
-      m.toLowerCase().includes('seedream')
-    );
-    return [...new Set([...baseModels, ...seedreamModels])];
-  }
-
-  return baseModels;
 }
 
 const PROVIDER_MODEL_PREFIXES: Record<string, string[]> = {
-  openai: ['gpt-', 'dall-e', 'tts', 'whisper'],
-  'openai-compatible': ['gpt-', 'dall-e', 'tts', 'whisper'],
+  openai: ['gpt-'],
+  'openai-compatible': ['gpt-'],
   anthropic: ['claude-'],
   'anthropic-compatible': ['claude-'],
-  'google-openai': ['gemini', 'imagen', 'veo', 'chirp'],
+  'google-openai': ['gemini'],
   zhipu: ['glm-'],
-  dashscope: ['qwen-', 'wanx-'],
+  dashscope: ['qwen-'],
   moonshot: ['moonshot-'],
   minimax: ['minimax-'],
-  doubao: ['doubao-', 'seedream'],
+  doubao: ['doubao-'],
   deepseek: ['deepseek-'],
 };
 

@@ -11,10 +11,12 @@
 ## 特性
 
 - 🖥️ **桌面端应用** — 基于 Neutralino.js 的跨平台桌面客户端（默认窗口 1280×840），开箱即用
-- 🔌 **统一接口** — HTTP 统一调用 100+ 大模型，支持**图像生成**和**文本生成**
+- 🔌 **统一接口** — HTTP 统一调用 100+ 大模型，专注**文本生成**
 - 🔄 **协议转换** — 同时兼容 OpenAI `/v1/chat/completions` 和 Anthropic `/v1/messages` 协议，自动互转
+- 🗂️ **多方案路由** — 顶部「方案一 / 方案二 / 方案三」可维护三套路由方案，共享供应商配置，选中即生效
 - 🧭 **自定义路由** — 声明式模型路由、**故障转移**和**负载均衡**策略
-- 🤖 **智能路由** — 按文本 / 图像 / 视频 / 音频 模态智能分配模型
+- 🤖 **智能路由** — 按任务智能分配模型，支持与自定义路由按方案独立保存和切换
+- 🔐 **admin_token 设置** — 设置页可修改管理后台 token，保存后立即生效并优先于环境变量
 - 📊 **用量统计** — 内置管理界面，实时查看模型用量和消费统计
 - 🔌 **插件系统** — 支持客户端缓存、Guardrails 等扩展能力
 - 🔒 **本地部署** — 所有数据保留在本地，无需外部 SaaS
@@ -58,8 +60,8 @@ npm run build:desktop
 部署后：
 
 1. 在 Render Dashboard → 服务 → Environment 复制 `ADMIN_TOKEN` 和 `GATEWAY_API_KEY`；
-2. 打开 `https://<service>.onrender.com/public/admin/`，用 `ADMIN_TOKEN` 登录；
-3. 添加 provider、模型路由；
+2. 打开 `https://<service>.onrender.com/public/admin/`，用 `ADMIN_TOKEN` 登录（登录后可在「设置」页修改 admin_token）；
+3. 添加 provider、模型路由，并通过顶部方案一/二/三切换不同路由方案；
 4. 客户端用 `Authorization: Bearer <GATEWAY_API_KEY>` 调用 `/v1/chat/completions` 或 `/v1/messages`。
 
 > ⚠️ 默认文件模式写入容器 `/tmp`，**服务重启、重新部署或免费实例休眠后可能丢失配置**。需要持久化时再切换到 PostgreSQL/Neon（见部署文档）。
