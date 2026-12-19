@@ -177,7 +177,21 @@
     "adminTokenPlaceholder": "输入新的 admin_token",
     "adminTokenSave": "保存 admin_token",
     "adminTokenSaved": "admin_token 已更新，当前登录会话已同步",
-    "adminTokenRequired": "请输入 admin_token"
+    "adminTokenRequired": "请输入 admin_token",
+    "adminTokenBadgeOn": "已配置",
+    "adminTokenBadgeOff": "未设置",
+    "serverPortTitle": "服务端口",
+    "serverPortDesc": "修改网关监听端口，保存后重启网关生效。",
+    "serverPortBadge": "端口 {{port}}",
+    "serverPortCurrent": "当前配置端口：{{port}}",
+    "serverPortLabel": "新端口",
+    "serverPortPlaceholder": "1 - 65535",
+    "serverPortSave": "保存端口",
+    "serverPortSaved": "端口已保存为 {{port}}，重启网关后生效。",
+    "serverPortInvalid": "请输入 1 - 65535 之间的端口号",
+    "serverPortRestartHint": "也可通过启动参数 --port 或环境变量 PORT 覆盖端口。",
+    "serverPortOverrideCli": "当前由启动参数 --port={{port}} 指定，重启时会优先使用启动参数，配置端口不会生效。",
+    "serverPortOverrideEnv": "当前由环境变量 PORT={{port}} 指定，重启时会优先使用环境变量，配置端口不会生效。"
   },
   "plugins": {
     "configured": "已配置",

@@ -309,6 +309,31 @@ export async function updateAdminTokenSetting(
   });
 }
 
+export type ServerPortOverride = {
+  port: number;
+  source: 'cli' | 'env';
+};
+
+export type ServerSettings = {
+  ok?: boolean;
+  port: number;
+  defaultPort: number;
+  override: ServerPortOverride | null;
+  restartRequired?: boolean;
+  version?: string;
+};
+
+export async function getServerSettings(): Promise<ServerSettings> {
+  return adminFetch<ServerSettings>('/admin/server');
+}
+
+export async function updateServerPort(port: number): Promise<ServerSettings> {
+  return adminFetch<ServerSettings>('/admin/server', {
+    method: 'PUT',
+    body: JSON.stringify({ port }),
+  });
+}
+
 export type UiGatewayConfig = {
   providers?: Record<string, unknown[]>;
   text?: {

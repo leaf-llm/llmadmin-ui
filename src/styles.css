@@ -1391,21 +1391,129 @@ button.secondary {
 }
 
 
-/* Settings: admin token */
-.admin-token-status {
+/* Settings page */
+.settings-page {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.settings-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-card__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.settings-card__desc {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: rgba(17, 24, 39, 0.55);
+}
+
+.settings-badge {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgba(17, 24, 39, 0.6);
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.settings-badge.is-on {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.settings-status {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.03);
   font-size: 13px;
 }
 
-.admin-token-status__source {
+.settings-status__hint {
   font-size: 12px;
+  line-height: 1.5;
   color: rgba(17, 24, 39, 0.55);
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-form-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.settings-form-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.settings-form-row > input.settings-port-input {
+  flex: 0 0 140px;
+}
+
+.settings-form-row > button {
+  flex: 0 0 auto;
+}
+
+.settings-message {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.settings-message--error {
+  color: #b91c1c;
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.settings-message--success {
+  color: #047857;
+  background: rgba(5, 150, 105, 0.08);
+  border: 1px solid rgba(5, 150, 105, 0.2);
+}
+
+.settings-warning {
+  color: #b45309;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 /* Routing plan toolbar */

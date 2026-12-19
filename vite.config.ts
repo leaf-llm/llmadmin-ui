@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { readFile, writeFile, rename, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -229,9 +230,22 @@ function devConfJsonPlugin() {
   };
 }
 
+function readConfiguredBackendPort(): number {
+  try {
+    const raw = readFileSync(path.resolve(process.cwd(), 'conf.json'), 'utf8');
+    const parsed = JSON.parse(raw);
+    const port = Number(parsed?.server?.port);
+    if (Number.isInteger(port) && port >= 1 && port <= 65535) return port;
+  } catch {
+    // Fall back to the default dev port when conf.json is missing/invalid.
+  }
+  return 8700;
+}
+
 export default defineConfig(({ mode }) => {
   const isDesktop = mode === 'desktop';
   const isWeb = mode === 'web';
+  const backendPort = readConfiguredBackendPort();
   return {
     // The dev-only conf.json middleware was removed: /admin/config now exists
     // in the gateway, so development and production use the same API.
@@ -249,21 +263,21 @@ export default defineConfig(({ mode }) => {
       host: '::',
       proxy: {
         '/admin': {
-          target: 'http://localhost:8700',
+          target: `http://localhost:${backendPort}`,
           changeOrigin: true,
         },
         '/log': {
-          target: 'http://localhost:8700',
+          target: `http://localhost:${backendPort}`,
           changeOrigin: true,
         },
         // Demo entry + data plane, so http://localhost:5173/demo works in dev
         // the same way /demo works on a deployed instance.
         '/demo': {
-          target: 'http://localhost:8700',
+          target: `http://localhost:${backendPort}`,
           changeOrigin: true,
         },
         '/v1': {
-          target: 'http://localhost:8700',
+          target: `http://localhost:${backendPort}`,
           changeOrigin: true,
         },
       },

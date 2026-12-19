@@ -1,4 +1,5 @@
 let isWindows = false;
+let backendPort = 8700;
 
 Neutralino.init();
 
@@ -36,7 +37,7 @@ Neutralino.events.on('windowClose', async () => {
   // Instead, use a browser-native fetch to tell llm-gateway to kill us.
   // llm-gateway has our PID via --ppid and will SIGTERM us then exit itself.
   try {
-    navigator.sendBeacon('http://127.0.0.1:8700/shutdown');
+    navigator.sendBeacon(`http://127.0.0.1:${backendPort}/shutdown`);
   } catch {
     // Last resort: try normal exit
     Neutralino.app.exit();
@@ -172,10 +173,26 @@ async function startBackend() {
   // Ensure the config file exists with default unified format before starting backend
   await ensureConfigExists(configPath);
 
+  try {
+    const rawConfig = await Neutralino.filesystem.readFile(configPath);
+    const parsedConfig = JSON.parse(rawConfig);
+    const configuredPort = Number(parsedConfig?.server?.port);
+    if (
+      Number.isInteger(configuredPort) &&
+      configuredPort >= 1 &&
+      configuredPort <= 65535
+    ) {
+      backendPort = configuredPort;
+    }
+  } catch {
+    // Keep the default port when the config cannot be read.
+  }
+  window.__LLMADMIN_BACKEND_PORT__ = backendPort;
+
   const ppidFlag = isWindows ? '' : ` --ppid=${window.NL_PID}`;
   // Plugin code is statically bundled into the binary, so the gateway can
-  // run from any CWD. No `cd` needed.
-  const cmd = `"${absPath}" --port=8700 --headless --quiet-log --config="${configPath}"${ppidFlag}`;
+  // run from any CWD. No `cd` needed. Port comes from the config file.
+  const cmd = `"${absPath}" --headless --quiet-log --config="${configPath}"${ppidFlag}`;
   Neutralino.debug.log('Spawning: ' + cmd, 'INFO');
 
   const result = await Neutralino.os.spawnProcess(cmd);
@@ -220,11 +237,14 @@ async function ensureConfigExists(configPath) {
       },
       gateway: {
         providers: {},
-        text: { routing: [], userConfig: null },
-        image: { routing: [], userConfig: null },
-        video: { routing: [], userConfig: null },
-        audio: { routing: [], userConfig: null },
-        mcp: { routing: [], userConfig: null },
+        text: {
+          activePlan: '1',
+          plans: {
+            '1': { routing: [], userConfig: null },
+            '2': { routing: [], userConfig: null },
+            '3': { routing: [], userConfig: null },
+          },
+        },
       },
       server: { port: 8700, headless: false },
     };
