@@ -32,7 +32,6 @@ export default function SettingsPage() {
 
     (async () => {
       setTokenLoading(true);
-      setTokenError(null);
       try {
         const res = await adminClient.getAdminTokenSettings();
         if (cancelled) return;
@@ -42,8 +41,7 @@ export default function SettingsPage() {
           masked: res.masked,
         });
       } catch (e: any) {
-        if (cancelled) return;
-        setTokenError(e?.message ?? String(e));
+        if (!cancelled) setTokenError(e?.message ?? String(e));
       } finally {
         if (!cancelled) setTokenLoading(false);
       }
@@ -51,15 +49,13 @@ export default function SettingsPage() {
 
     (async () => {
       setServerLoading(true);
-      setPortError(null);
       try {
         const res = await adminClient.getServerSettings();
         if (cancelled) return;
         setServerInfo(res);
         setPortInput(String(res.port));
       } catch (e: any) {
-        if (cancelled) return;
-        setPortError(e?.message ?? String(e));
+        if (!cancelled) setPortError(e?.message ?? String(e));
       } finally {
         if (!cancelled) setServerLoading(false);
       }
@@ -120,176 +116,96 @@ export default function SettingsPage() {
   };
 
   const override = serverInfo?.override;
+  const tokenPlaceholder = tokenInfo?.configured
+    ? t('common.adminTokenConfiguredPlaceholder', {
+        masked: tokenInfo.masked ?? '••••',
+      })
+    : t('common.adminTokenPlaceholder');
 
   return (
     <div className="settings-page">
-      <section className="settings-card">
-        <div className="settings-card__header">
-          <div>
-            <h2 className="settings-card__title">
+      <div className="settings-card settings-card--compact">
+        <div className="settings-item">
+          <form className="settings-row" onSubmit={handleTokenSubmit}>
+            <label className="settings-row__label" htmlFor="admin-token-input">
               {t('common.adminTokenTitle')}
-            </h2>
-            <p className="settings-card__desc">
-              {t('common.adminTokenDesc')}
-            </p>
-          </div>
-          {!tokenLoading && tokenInfo ? (
-            <span
-              className={`settings-badge${
-                tokenInfo.configured ? ' is-on' : ''
-              }`}
-            >
-              {tokenInfo.configured
-                ? t('common.adminTokenBadgeOn')
-                : t('common.adminTokenBadgeOff')}
-            </span>
+            </label>
+            <div className="settings-row__control">
+              <input
+                id="admin-token-input"
+                type="password"
+                autoComplete="new-password"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder={tokenPlaceholder}
+                disabled={tokenLoading}
+              />
+              <button
+                className="primary"
+                type="submit"
+                disabled={tokenLoading || savingToken || !token.trim()}
+              >
+                {savingToken ? t('common.saving') : t('common.save')}
+              </button>
+            </div>
+          </form>
+          {tokenError ? (
+            <div className="settings-row__message settings-row__message--error">
+              {tokenError}
+            </div>
+          ) : null}
+          {tokenSuccess ? (
+            <div className="settings-row__message settings-row__message--success">
+              {tokenSuccess}
+            </div>
           ) : null}
         </div>
 
-        {tokenLoading ? (
-          <div className="muted">{t('common.loading')}</div>
-        ) : (
-          <>
-            <div className="settings-status">
-              <div>
-                {tokenInfo?.configured
-                  ? t('common.adminTokenCurrent', {
-                      masked: tokenInfo.masked ?? '••••',
-                    })
-                  : t('common.adminTokenNotConfigured')}
-              </div>
-              {tokenInfo?.configured ? (
-                <div className="settings-status__hint">
-                  {tokenInfo.source === 'config'
-                    ? t('common.adminTokenSourceConfig')
-                    : t('common.adminTokenSourceEnv')}
-                </div>
-              ) : null}
-            </div>
-
-            {tokenError ? (
-              <div className="settings-message settings-message--error">
-                {tokenError}
-              </div>
-            ) : null}
-            {tokenSuccess ? (
-              <div className="settings-message settings-message--success">
-                {tokenSuccess}
-              </div>
-            ) : null}
-
-            <form className="settings-section" onSubmit={handleTokenSubmit}>
-              <label className="label" htmlFor="admin-token-input">
-                {t('common.adminTokenNewLabel')}
-              </label>
-              <div className="settings-form-row">
-                <input
-                  id="admin-token-input"
-                  type="password"
-                  autoComplete="new-password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder={t('common.adminTokenPlaceholder')}
-                />
-                <button
-                  className="primary"
-                  type="submit"
-                  disabled={savingToken || !token.trim()}
-                >
-                  {savingToken
-                    ? t('common.saving')
-                    : t('common.adminTokenSave')}
-                </button>
-              </div>
-            </form>
-          </>
-        )}
-      </section>
-
-      <section className="settings-card">
-        <div className="settings-card__header">
-          <div>
-            <h2 className="settings-card__title">
+        <div className="settings-item">
+          <form className="settings-row" onSubmit={handlePortSubmit}>
+            <label className="settings-row__label" htmlFor="server-port-input">
               {t('common.serverPortTitle')}
-            </h2>
-            <p className="settings-card__desc">
-              {t('common.serverPortDesc')}
-            </p>
-          </div>
-          {!serverLoading && serverInfo ? (
-            <span className="settings-badge">
-              {t('common.serverPortBadge', { port: serverInfo.port })}
-            </span>
+            </label>
+            <div className="settings-row__control">
+              <input
+                id="server-port-input"
+                type="number"
+                min={1}
+                max={65535}
+                value={portInput}
+                onChange={(e) => setPortInput(e.target.value)}
+                placeholder={t('common.serverPortPlaceholder')}
+                className="settings-port-input"
+                disabled={serverLoading}
+              />
+              <button
+                className="primary"
+                type="submit"
+                disabled={serverLoading || savingPort || !portInput.trim()}
+              >
+                {savingPort ? t('common.saving') : t('common.save')}
+              </button>
+            </div>
+          </form>
+          {override ? (
+            <div className="settings-row__message settings-row__message--warning">
+              {override.source === 'cli'
+                ? t('common.serverPortOverrideCli', { port: override.port })
+                : t('common.serverPortOverrideEnv', { port: override.port })}
+            </div>
+          ) : null}
+          {portError ? (
+            <div className="settings-row__message settings-row__message--error">
+              {portError}
+            </div>
+          ) : null}
+          {portSuccess ? (
+            <div className="settings-row__message settings-row__message--success">
+              {portSuccess}
+            </div>
           ) : null}
         </div>
-
-        {serverLoading ? (
-          <div className="muted">{t('common.loading')}</div>
-        ) : (
-          <>
-            <div className="settings-status">
-              <div>
-                {t('common.serverPortCurrent', {
-                  port: serverInfo?.port ?? '-',
-                })}
-              </div>
-              {override ? (
-                <div className="settings-warning">
-                  {override.source === 'cli'
-                    ? t('common.serverPortOverrideCli', {
-                        port: override.port,
-                      })
-                    : t('common.serverPortOverrideEnv', {
-                        port: override.port,
-                      })}
-                </div>
-              ) : (
-                <div className="settings-status__hint">
-                  {t('common.serverPortRestartHint')}
-                </div>
-              )}
-            </div>
-
-            {portError ? (
-              <div className="settings-message settings-message--error">
-                {portError}
-              </div>
-            ) : null}
-            {portSuccess ? (
-              <div className="settings-message settings-message--success">
-                {portSuccess}
-              </div>
-            ) : null}
-
-            <form className="settings-section" onSubmit={handlePortSubmit}>
-              <label className="label" htmlFor="server-port-input">
-                {t('common.serverPortLabel')}
-              </label>
-              <div className="settings-form-row">
-                <input
-                  id="server-port-input"
-                  type="number"
-                  min={1}
-                  max={65535}
-                  value={portInput}
-                  onChange={(e) => setPortInput(e.target.value)}
-                  placeholder={t('common.serverPortPlaceholder')}
-                  className="settings-port-input"
-                />
-                <button
-                  className="primary"
-                  type="submit"
-                  disabled={savingPort || !portInput.trim()}
-                >
-                  {savingPort
-                    ? t('common.saving')
-                    : t('common.serverPortSave')}
-                </button>
-              </div>
-            </form>
-          </>
-        )}
-      </section>
+      </div>
     </div>
   );
 }
