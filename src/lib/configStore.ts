@@ -727,6 +727,10 @@ const DEFAULT_BASE_URLS: Record<ProviderId, string> = {
   opencode: 'https://opencode.ai/inference/go/openai/v1',
 };
 
+export function getDefaultBaseUrl(provider: ProviderId): string {
+  return DEFAULT_BASE_URLS[provider] ?? '';
+}
+
 const DEFAULT_ANTHROPIC_BASE_URLS: Record<ProviderId, string> = {
   'openai-compatible': '',
   'anthropic-compatible': 'https://api.anthropic.com',

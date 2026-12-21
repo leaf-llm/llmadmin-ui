@@ -12,6 +12,7 @@ import {
   RoutingEntry,
   SUPPORTED_PROVIDERS,
   listProviderSummaries,
+  getDefaultBaseUrl,
 } from '../lib/configStore';
 import { testProviderConnectivity } from '../api/adminClient';
 import { ModelCategory } from '../types/models';
@@ -239,7 +240,8 @@ export default function AllProvidersPage({ onBack }: AllProvidersPageProps) {
       const hasAnthropicUrl = p.provider !== 'openai-compatible' && p.provider !== 'anthropic-compatible';
       const res = await testProviderConnectivity(p.provider, {
         ...(draft.apiKey ? { apiKey: draft.apiKey } : {}),
-        baseUrl: draft.baseUrl ?? p.baseUrl,
+        baseUrl:
+          draft.baseUrl || p.baseUrl || getDefaultBaseUrl(p.provider),
         ...(hasAnthropicUrl ? { baseUrlAnthropic: draft.baseUrlAnthropic ?? p.baseUrlAnthropic } : {}),
         configId: isNew ? undefined : p.configId,
       });
@@ -394,7 +396,7 @@ export default function AllProvidersPage({ onBack }: AllProvidersPageProps) {
           <div className="label">{t('common.baseUrlLabel')}</div>
           <div style={{ position: 'relative' }}>
             <input
-              value={d.baseUrl ?? p.baseUrl ?? ''}
+              value={d.baseUrl ?? p.baseUrl ?? getDefaultBaseUrl(p.provider)}
               onChange={(e) => {
                 const val = e.target.value;
                 setDrafts((prev) => ({
@@ -440,7 +442,7 @@ export default function AllProvidersPage({ onBack }: AllProvidersPageProps) {
             <div className="label">{t('common.baseUrlLabel')}</div>
             <div style={{ position: 'relative' }}>
               <input
-                value={d.baseUrl ?? p.baseUrl ?? ''}
+                value={d.baseUrl ?? p.baseUrl ?? getDefaultBaseUrl(p.provider)}
                 onChange={(e) => {
                   const val = e.target.value;
                   setDrafts((prev) => ({
@@ -669,7 +671,7 @@ export default function AllProvidersPage({ onBack }: AllProvidersPageProps) {
     return {
       provider,
       status: hasApiKey ? ('connected' as const) : ('disconnected' as const),
-      baseUrl: firstConfig?.baseUrl ?? '',
+      baseUrl: firstConfig?.baseUrl ?? getDefaultBaseUrl(provider),
       baseUrlAnthropic: firstConfig?.baseUrlAnthropic ?? '',
       configCount: existingConfigs.filter((c) => c.status === 'connected')
         .length,
