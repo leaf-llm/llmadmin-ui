@@ -104,6 +104,21 @@ jobs:
           output_exe: llm-admin_${{ steps.pkg_version.outputs.version }}.exe
           version: ${{ steps.pkg_version.outputs.version }}
 
+      - name: Package MSIX (Microsoft Store)
+        if: matrix.build_type == 'desktop' && runner.os == 'Windows'
+        shell: bash
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+          MSIX_DISPLAY_NAME: ${{ vars.MSIX_DISPLAY_NAME }}
+          MSIX_DESCRIPTION: ${{ vars.MSIX_DESCRIPTION }}
+        run: |
+          node scripts/package-msix.mjs \
+            --dist-dir desktop/dist/llm-admin \
+            --output "desktop/dist/llm-admin/llm-admin_${{ steps.pkg_version.outputs.version }}_x64.msix" \
+            --version "${{ steps.pkg_version.outputs.version }}"
+
       # ── Stage for cross-runner handoff (release) and manual downloads ─
       # Run on both release: published AND workflow_dispatch so that:
       #   - release events: the upload-to-release job downstream can
@@ -144,6 +159,15 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      - name: Stage .msix
+        if: (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: llm-admin-windows-msix
+          path: desktop/dist/llm-admin/llm-admin_${{ steps.pkg_version.outputs.version }}_x64.msix
+          if-no-files-found: error
+          retention-days: 1
+
   upload-to-release:
     name: Attach assets to GitHub Release
     needs: build_exe
@@ -168,5 +192,6 @@ jobs:
             artifacts/*/*.deb
             artifacts/*/*.dmg
             artifacts/*/*.exe
+            artifacts/*/*.msix
           fail_on_unmatched_files: true
           generate_release_notes: false
