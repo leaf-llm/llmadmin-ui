@@ -187,7 +187,8 @@
     "gatewayKeyShow": "显示 gateway_api_key",
     "gatewayKeyHide": "隐藏 gateway_api_key",
     "gatewayKeyRequired": "请输入 gateway_api_key",
-    "settingsSaved": "设置已保存"
+    "settingsSaved": "设置已保存",
+    "providerOpenCode": "OpenCode"
   },
   "plugins": {
     "configured": "已配置",

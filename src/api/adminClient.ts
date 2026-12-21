@@ -13,6 +13,7 @@ export const SUPPORTED_PROVIDERS: ProviderId[] = [
   'minimax',
   'doubao',
   'deepseek',
+  'opencode',
 ];
 
 export type RoutingEntry = {

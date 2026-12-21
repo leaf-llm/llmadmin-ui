@@ -19,6 +19,7 @@ export function getProviderDisplayName(
     minimax: 'MiniMax',
     moonshot: 'Moonshot AI',
     'google-openai': 'Google',
+    opencode: t('common.providerOpenCode'),
   };
   return (
     providerMap[provider] ||
