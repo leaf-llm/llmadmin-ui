@@ -70,6 +70,8 @@ export const MODEL_CATEGORY_MAP: Record<string, ModelCategory> = {
   // DeepSeek
   'deepseek-chat': 'text',
   'deepseek-coder': 'text',
+  'deepseek-v4.1-flash': 'text',
+  'deepseek-v4-pro': 'text',
   // LM Studio / Ollama / LocalAI
   'ollama-llama3': 'text',
   'ollama-mistral': 'text',
@@ -97,6 +99,7 @@ const PROVIDER_MODEL_PREFIXES: Record<string, string[]> = {
   minimax: ['minimax-'],
   doubao: ['doubao-'],
   deepseek: ['deepseek-'],
+  opencode: ['deepseek-v4'],
 };
 
 export const PROVIDER_API_KEY_URLS: Record<string, string> = {
@@ -112,6 +115,7 @@ export const PROVIDER_API_KEY_URLS: Record<string, string> = {
     'https://platform.minimaxi.com/user-center/basic-information/interface-key',
   doubao: 'https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey',
   deepseek: 'https://platform.deepseek.com/api_keys',
+  opencode: 'https://opencode.ai/console/api',
 };
 
 export function getModelsByProvider(

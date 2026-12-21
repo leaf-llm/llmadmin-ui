@@ -187,7 +187,8 @@
     "gatewayKeyShow": "Show gateway_api_key",
     "gatewayKeyHide": "Hide gateway_api_key",
     "gatewayKeyRequired": "Please enter a gateway_api_key",
-    "settingsSaved": "Settings saved"
+    "settingsSaved": "Settings saved",
+    "providerOpenCode": "OpenCode"
   },
   "plugins": {
     "configured": "Configured",

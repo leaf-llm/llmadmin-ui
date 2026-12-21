@@ -18,6 +18,7 @@ export const SUPPORTED_PROVIDERS: ProviderId[] = [
   'minimax',
   'doubao',
   'deepseek',
+  'opencode',
   'openai-compatible',
   'anthropic-compatible',
 ];
@@ -723,6 +724,7 @@ const DEFAULT_BASE_URLS: Record<ProviderId, string> = {
   minimax: 'https://api.minimax.chat/v1',
   doubao: 'https://ark.cn-beijing.volces.com/api/v3',
   deepseek: 'https://api.deepseek.com/v1',
+  opencode: 'https://opencode.ai/inference/go/openai/v1',
 };
 
 const DEFAULT_ANTHROPIC_BASE_URLS: Record<ProviderId, string> = {
