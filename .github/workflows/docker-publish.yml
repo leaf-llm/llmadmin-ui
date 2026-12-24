@@ -4,10 +4,6 @@ on:
   workflow_dispatch:
   release:
     types: [published]
-  push:
-    branches:
-      - master
-      - t3/docker-publish
 
 permissions:
   contents: read
@@ -54,16 +50,3 @@ jobs:
             org.opencontainers.image.title=LLM Admin
             org.opencontainers.image.version=${{ steps.pkg.outputs.version }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-
-      - name: Make GHCR package public
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for attempt in 1 2 3 4 5; do
-            if gh api --method PATCH /orgs/leaf-llm/packages/container/llmadmin -f visibility=public; then
-              exit 0
-            fi
-            sleep 3
-          done
-          exit 1
