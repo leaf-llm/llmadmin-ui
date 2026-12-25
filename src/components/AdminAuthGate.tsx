@@ -80,15 +80,35 @@ export default function AdminAuthGate({
             credentials: 'same-origin',
           }).catch(() => null);
           if (created?.ok) {
-            setStatus('authenticated');
+            // Confirm the browser actually kept the session cookie; otherwise
+            // the UI would enter the app and immediately get bounced by 401s.
+            const verified = await fetch(`${getApiBaseUrl()}/admin/session`, {
+              cache: 'no-store',
+              credentials: 'same-origin',
+            }).catch(() => null);
+            if (verified?.ok) {
+              setStatus('authenticated');
+              return;
+            }
+            setDemoExpired(true);
+            setError(
+              '演示沙盒创建失败（可能是浏览器阻止了 Cookie，或当前 IP 打开的会话过多）。'
+            );
+            setStatus('error');
             return;
           }
-          setDemoExpired(true);
-          setError(
-            '演示沙盒创建失败（可能是浏览器阻止了 Cookie，或当前 IP 打开的会话过多）。'
-          );
-          setStatus('error');
-          return;
+          // Older non-demo gateways answered `/admin/session` with
+          // `demo_session_required` even though `/demo/session` was not
+          // mounted. In that case fall through to the regular admin
+          // health/auth flow instead of showing a misleading demo error.
+          if (created?.status !== 404) {
+            setDemoExpired(true);
+            setError(
+              '演示沙盒创建失败（可能是浏览器阻止了 Cookie，或当前 IP 打开的会话过多）。'
+            );
+            setStatus('error');
+            return;
+          }
         }
       }
 
