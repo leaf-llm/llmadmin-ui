@@ -188,6 +188,12 @@
     "gatewayKeyHide": "隐藏 gateway_api_key",
     "gatewayKeyRequired": "请输入 gateway_api_key",
     "settingsSaved": "设置已保存",
+    "aboutTitle": "关于",
+    "aboutVersion": "当前版本",
+    "aboutLicense": "MIT 开源",
+    "aboutCopyright": "Copyright © {{year}} {{publisher}}",
+    "aboutFeedback": "反馈",
+    "aboutGithub": "GitHub",
     "providerOpenCode": "OpenCode"
   },
   "plugins": {

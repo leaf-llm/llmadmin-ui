@@ -188,6 +188,12 @@
     "gatewayKeyHide": "Hide gateway_api_key",
     "gatewayKeyRequired": "Please enter a gateway_api_key",
     "settingsSaved": "Settings saved",
+    "aboutTitle": "About",
+    "aboutVersion": "Version",
+    "aboutLicense": "MIT Licensed",
+    "aboutCopyright": "Copyright © {{year}} {{publisher}}",
+    "aboutFeedback": "Feedback",
+    "aboutGithub": "GitHub",
     "providerOpenCode": "OpenCode"
   },
   "plugins": {
