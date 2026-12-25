@@ -4,6 +4,7 @@
   "version": "1.0.2",
   "type": "module",
   "description": "LLM Admin UI desktop and web admin shell (consumes llm-admin-gateway submodule)",
+  "license": "MIT",
   "scripts": {
     "dev": "npm run dev:web",
     "dev:web": "concurrently -k -n ui,gateway -c cyan,green \"npm run dev:ui\" \"npm run dev:gateway\"",
