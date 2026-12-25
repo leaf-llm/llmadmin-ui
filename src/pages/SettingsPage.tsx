@@ -9,6 +9,39 @@ const PUBLISHER = 'LLM Admin';
 const COPYRIGHT_YEAR = new Date().getFullYear();
 const GITHUB_URL = 'https://github.com/leaf-llm/llmadmin-ui';
 const FEEDBACK_URL = 'https://github.com/leaf-llm/llmadmin-ui/issues';
+const LATEST_RELEASE_API_URL =
+  'https://api.github.com/repos/leaf-llm/llmadmin-ui/releases/latest';
+const RELEASES_URL = 'https://github.com/leaf-llm/llmadmin-ui/releases/latest';
+
+type UpdateStatus = 'idle' | 'checking' | 'latest' | 'available' | 'error';
+
+type LatestRelease = {
+  version: string;
+  url: string;
+};
+
+function versionParts(value: string): number[] {
+  return value
+    .trim()
+    .replace(/^v/i, '')
+    .split('-')[0]
+    .split('.')
+    .map((part) => {
+      const parsed = Number(part);
+      return Number.isFinite(parsed) ? parsed : 0;
+    });
+}
+
+function isNewerVersion(latest: string, current: string): boolean {
+  const latestParts = versionParts(latest);
+  const currentParts = versionParts(current);
+  const length = Math.max(latestParts.length, currentParts.length, 3);
+  for (let i = 0; i < length; i += 1) {
+    const diff = (latestParts[i] ?? 0) - (currentParts[i] ?? 0);
+    if (diff !== 0) return diff > 0;
+  }
+  return false;
+}
 
 type TokenInfo = {
   configured: boolean;
@@ -40,6 +73,10 @@ export default function SettingsPage() {
   const [serverLoading, setServerLoading] = useState(true);
   const [portInput, setPortInput] = useState('');
   const [initialPort, setInitialPort] = useState('');
+  const [updateStatus, setUpdateStatus] = useState<UpdateStatus>('idle');
+  const [latestRelease, setLatestRelease] = useState<LatestRelease | null>(
+    null
+  );
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +225,41 @@ export default function SettingsPage() {
       setError(e?.message ?? String(e));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleCheckForUpdates = async () => {
+    setUpdateStatus('checking');
+    setLatestRelease(null);
+    try {
+      const res = await fetch(LATEST_RELEASE_API_URL, {
+        headers: { Accept: 'application/vnd.github+json' },
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const body = (await res.json()) as {
+        tag_name?: unknown;
+        html_url?: unknown;
+      };
+      const version =
+        typeof body.tag_name === 'string'
+          ? body.tag_name.trim().replace(/^v/i, '')
+          : '';
+      if (!version) throw new Error('Missing release tag');
+      if (isNewerVersion(version, APP_VERSION)) {
+        setLatestRelease({
+          version,
+          url:
+            typeof body.html_url === 'string' && body.html_url
+              ? body.html_url
+              : RELEASES_URL,
+        });
+        setUpdateStatus('available');
+      } else {
+        setUpdateStatus('latest');
+      }
+    } catch {
+      setUpdateStatus('error');
     }
   };
 
@@ -416,8 +488,46 @@ export default function SettingsPage() {
           <h2 id="settings-about-title" className="settings-about__title">
             {t('common.aboutTitle')}
           </h2>
-          <div className="settings-about__meta">
-            {t('common.aboutVersion')} {APP_VERSION}
+          <div className="settings-about__meta settings-about__version">
+            <span>
+              {t('common.aboutVersion')} {APP_VERSION}
+            </span>
+            <button
+              type="button"
+              className="settings-about__check"
+              onClick={() => void handleCheckForUpdates()}
+              disabled={updateStatus === 'checking'}
+            >
+              {updateStatus === 'checking'
+                ? t('common.aboutCheckingUpdate')
+                : t('common.aboutCheckUpdate')}
+            </button>
+            {updateStatus === 'latest' ? (
+              <span className="settings-about__update">
+                {t('common.aboutUpToDate')}
+              </span>
+            ) : null}
+            {updateStatus === 'available' && latestRelease ? (
+              <a
+                className="settings-about__update settings-about__update--available"
+                href={latestRelease.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.preventDefault();
+                  void openExternalUrl(latestRelease.url);
+                }}
+              >
+                {t('common.aboutUpdateAvailable', {
+                  version: latestRelease.version,
+                })}
+              </a>
+            ) : null}
+            {updateStatus === 'error' ? (
+              <span className="settings-about__update settings-about__update--error">
+                {t('common.aboutUpdateFailed')}
+              </span>
+            ) : null}
           </div>
           <div className="settings-about__meta">
             {t('common.aboutLicense')}
