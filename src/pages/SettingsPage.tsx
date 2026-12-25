@@ -492,41 +492,45 @@ export default function SettingsPage() {
             <span>
               {t('common.aboutVersion')} {APP_VERSION}
             </span>
-            <button
-              type="button"
-              className="settings-about__check"
-              onClick={() => void handleCheckForUpdates()}
-              disabled={updateStatus === 'checking'}
-            >
-              {updateStatus === 'checking'
-                ? t('common.aboutCheckingUpdate')
-                : t('common.aboutCheckUpdate')}
-            </button>
-            {updateStatus === 'latest' ? (
-              <span className="settings-about__update">
-                {t('common.aboutUpToDate')}
-              </span>
-            ) : null}
-            {updateStatus === 'available' && latestRelease ? (
-              <a
-                className="settings-about__update settings-about__update--available"
-                href={latestRelease.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  e.preventDefault();
-                  void openExternalUrl(latestRelease.url);
-                }}
-              >
-                {t('common.aboutUpdateAvailable', {
-                  version: latestRelease.version,
-                })}
-              </a>
-            ) : null}
-            {updateStatus === 'error' ? (
-              <span className="settings-about__update settings-about__update--error">
-                {t('common.aboutUpdateFailed')}
-              </span>
+            {desktopMode ? (
+              <>
+                <button
+                  type="button"
+                  className="settings-about__check"
+                  onClick={() => void handleCheckForUpdates()}
+                  disabled={updateStatus === 'checking'}
+                >
+                  {updateStatus === 'checking'
+                    ? t('common.aboutCheckingUpdate')
+                    : t('common.aboutCheckUpdate')}
+                </button>
+                {updateStatus === 'latest' ? (
+                  <span className="settings-about__update">
+                    {t('common.aboutUpToDate')}
+                  </span>
+                ) : null}
+                {updateStatus === 'available' && latestRelease ? (
+                  <a
+                    className="settings-about__update settings-about__update--available"
+                    href={latestRelease.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      void openExternalUrl(latestRelease.url);
+                    }}
+                  >
+                    {t('common.aboutUpdateAvailable', {
+                      version: latestRelease.version,
+                    })}
+                  </a>
+                ) : null}
+                {updateStatus === 'error' ? (
+                  <span className="settings-about__update settings-about__update--error">
+                    {t('common.aboutUpdateFailed')}
+                  </span>
+                ) : null}
+              </>
             ) : null}
           </div>
           <div className="settings-about__meta">
