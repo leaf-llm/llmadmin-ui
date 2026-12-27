@@ -165,6 +165,20 @@ export async function getNeutralinoHomeDir(): Promise<string> {
     }
   } catch {}
 
+  try {
+    if (Neutralino?.os?.getPath) {
+      const home = await Promise.race([
+        Neutralino.os.getPath('home'),
+        timeoutPromise(4000, null),
+      ]);
+      if (home && typeof home === 'string' && home.length > 0) {
+        cachedHomeDir = home;
+        setHomeToStorage(home);
+        return cachedHomeDir;
+      }
+    }
+  } catch {}
+
   throw new Error(
     'Could not determine home directory on this platform. ' +
       'Tried localStorage cache, NL_PATH parsing, ' +

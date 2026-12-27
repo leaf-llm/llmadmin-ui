@@ -95,55 +95,118 @@ function setupClipboardShortcuts() {
   });
 }
 
+function toNativePath(path) {
+  return isWindows ? String(path).replace(/\//g, '\\') : String(path);
+}
+
+function getNeutralinoRuntime() {
+  return typeof Neutralino !== 'undefined' ? Neutralino : getNeutralino();
+}
+
 async function resolvePath(path) {
+  const Neut = getNeutralinoRuntime();
   try {
-    const result = await Neutralino.os.execCommand(
+    if (Neut?.filesystem?.getAbsolutePath) {
+      const resolved = await Neut.filesystem.getAbsolutePath(path);
+      if (typeof resolved === 'string' && resolved.trim()) {
+        return toNativePath(resolved.trim());
+      }
+    }
+  } catch {
+    // Fall through to the shell resolver.
+  }
+  try {
+    const result = await Neut?.os?.execCommand(
       isWindows ? `for %I in ("${path}") do @echo %~fI` : `realpath "${path}"`
     );
-    const resolved = (result.stdOut || result.stdout || '').trim();
-    return resolved || path;
+    const resolved = (result?.stdOut || result?.stdout || '').trim();
+    return toNativePath(resolved || path);
   } catch {
-    return path;
+    return toNativePath(path);
   }
+}
+
+function buildBackendCandidates(binaryName) {
+  const candidates = [];
+  const add = (value) => {
+    if (!value) return;
+    const normalized = toNativePath(value);
+    if (!candidates.includes(normalized)) candidates.push(normalized);
+  };
+
+  const rawPath =
+    typeof window !== 'undefined' && typeof window.NL_PATH === 'string'
+      ? window.NL_PATH.trim()
+      : '';
+  if (rawPath) {
+    const sep = isWindows ? '\\' : '/';
+    const normalizedRaw = toNativePath(rawPath);
+    // NL_PATH is documented as the application directory. On Windows it has
+    // no trailing separator (e.g. C:\Program Files\App), while other
+    // platforms/builds may point at a file or include a trailing slash.
+    // Search both the directory itself and its parent so no layout is missed.
+    const asDir = /[\\/]$/.test(normalizedRaw)
+      ? normalizedRaw
+      : normalizedRaw + sep;
+    const asFileParent = normalizedRaw.replace(/[^/\\]*$/, '');
+    const bases = [asDir];
+    if (asFileParent && asFileParent !== asDir) bases.push(asFileParent);
+
+    if (!isWindows) {
+      for (const base of [...bases]) {
+        if (base.includes('.app/Contents/') && !base.endsWith('MacOS/')) {
+          const macBase = base + 'MacOS/';
+          if (!bases.includes(macBase)) bases.push(macBase);
+        }
+      }
+    }
+
+    for (const base of bases) {
+      add(`${base}${binaryName}`);
+      add(`${base}..${sep}${binaryName}`);
+      add(`${base}..${sep}..${sep}${binaryName}`);
+    }
+  }
+
+  // `neu run` serves from desktop/resources while `neu build` puts the app in
+  // dist/llm-admin; keep relative fallbacks for dev and unusual launch CWDs.
+  add(`./${binaryName}`);
+  add(`../${binaryName}`);
+  add(`./dist/llm-admin/${binaryName}`);
+  return candidates;
+}
+
+async function findBackendBinary(candidates) {
+  const Neut = getNeutralinoRuntime();
+  for (const candidate of candidates) {
+    try {
+      if (Neut?.filesystem?.getStats) {
+        const stats = await Neut.filesystem.getStats(candidate);
+        if (stats?.isFile) return candidate;
+      }
+    } catch {
+      // continue to next candidate
+    }
+
+    try {
+      const check = isWindows
+        ? `if exist "${candidate}" echo FOUND`
+        : `test -f "${candidate}" && echo FOUND || echo MISSING`;
+      const result = await Neut?.os?.execCommand(check);
+      const output = (result?.stdOut || result?.stdout || '').trim();
+      if (output === 'FOUND') return candidate;
+    } catch {
+      // continue to next candidate
+    }
+  }
+  return null;
 }
 
 async function startBackend() {
   const binaryName = isWindows ? 'llm-gateway.exe' : 'llm-gateway';
 
-  // NL_PATH points to the Neutralino app directory (where resources.neu lives).
-  // On macOS .app bundles, this is Contents/ but binaries are in Contents/MacOS/.
-  let nlDir = window.NL_PATH ? window.NL_PATH.replace(/[^/\\]*$/, '') : '';
-  if (!isWindows && nlDir.includes('.app/Contents/')) {
-    nlDir += 'MacOS/';
-  }
-
-  let backendBinary = null;
-  // `neu run` serves from desktop/resources while `neu build` puts the app in
-  // dist/llm-admin. Depending on the Neutralino version, NL_PATH can point at
-  // either the app root or the resources directory, so search both levels.
-  const candidates = [
-    `${nlDir}${binaryName}`,
-    `${nlDir}../${binaryName}`,
-    `${nlDir}../../${binaryName}`,
-    `./${binaryName}`,
-    `../${binaryName}`,
-    `./dist/llm-admin/${binaryName}`,
-  ];
-  for (const candidate of candidates) {
-    try {
-      const check = isWindows
-        ? `if exist "${candidate}" echo FOUND`
-        : `test -f "${candidate}" && echo FOUND || echo MISSING`;
-      const result = await Neutralino.os.execCommand(check);
-      const output = (result.stdOut || result.stdout || '').trim();
-      if (output === 'FOUND') {
-        backendBinary = candidate;
-        break;
-      }
-    } catch {
-      // continue to next candidate
-    }
-  }
+  const candidates = buildBackendCandidates(binaryName);
+  const backendBinary = await findBackendBinary(candidates);
 
   if (!backendBinary) {
     throw new Error(
