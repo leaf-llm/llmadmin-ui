@@ -195,7 +195,7 @@
     "aboutUpToDate": "Up to date",
     "aboutUpdateAvailable": "New version v{{version}}",
     "aboutUpdateFailed": "Update check failed",
-    "aboutLicense": "MIT Licensed",
+    "aboutLicense": "Apache-2.0 Licensed",
     "aboutCopyright": "Copyright © {{year}} {{publisher}}",
     "aboutFeedback": "Feedback",
     "aboutGithub": "GitHub",
