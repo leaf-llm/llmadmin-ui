@@ -126,4 +126,4 @@ npm run setup:desktop       # 首次桌面端开发前更新 Neutralino 运行�
 
 ## 许可证
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE)
